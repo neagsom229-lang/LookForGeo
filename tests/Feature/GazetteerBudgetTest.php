@@ -72,7 +72,7 @@ class GazetteerBudgetTest extends TestCase
         $this->assertSame('timeout', $result['forward_geocode_outcome']);
     }
 
-    public function test_wikidata_requests_send_descriptive_user_agent_with_contact(): void
+    public function test_wikidata_requests_send_descriptive_user_agent_with_exact_configured_contact(): void
     {
         $capturedUa = null;
 
@@ -87,10 +87,23 @@ class GazetteerBudgetTest extends TestCase
 
         app(OpenStreetMapService::class)->forwardGeocode('Royal Palace', 'Phnom Penh', 'Cambodia');
 
-        $this->assertNotNull($capturedUa);
-        $this->assertStringContainsString('TraceGeo/1.0', $capturedUa);
-        $this->assertStringContainsString('contact: ops@example.org', $capturedUa);
-        $this->assertStringContainsString((string) config('services.nominatim.app_url'), $capturedUa);
+        $this->assertSame(
+            sprintf('TraceGeo/1.0 (%s; contact: %s)', config('services.nominatim.app_url'), 'ops@example.org'),
+            $capturedUa
+        );
+    }
+
+    public function test_admin_health_reports_empty_contact_without_default_address(): void
+    {
+        config(['services.nominatim.contact' => '']);
+
+        $health = app(SystemHealthService::class)->readiness();
+        $wikidata = $health['info']['wikidata'] ?? [];
+        $nominatim = $health['info']['nominatim'] ?? [];
+
+        $this->assertFalse($wikidata['contact_configured'] ?? null);
+        $this->assertFalse($nominatim['contact_configured'] ?? null);
+        $this->assertStringNotContainsString('@', (string) ($wikidata['contact_configured'] ?? ''));
     }
 
     public function test_admin_health_reports_wikidata_outcome(): void
@@ -134,5 +147,34 @@ class GazetteerBudgetTest extends TestCase
             'labels' => ['en' => ['value' => 'Royal Palace, Phnom Penh']],
             'aliases' => ['en' => []],
         ], 'Royal Palace, Phnom Penh'));
+    }
+
+    public function test_name_gate_rejects_short_containment_but_accepts_real_transliteration(): void
+    {
+        $osm = app(OpenStreetMapService::class);
+        $ref = new \ReflectionClass($osm);
+        $matches = $ref->getMethod('wikidataNameMatches');
+        $matches->setAccessible(true);
+
+        // Short/single-word containment must not match.
+        $this->assertFalse($matches->invoke($osm, 'Bayon', [
+            'labels' => ['en' => ['value' => 'Bayon Temple']],
+            'aliases' => ['en' => []],
+        ], 'Bayon Temple'));
+
+        // Real Latin variant with different spelling.
+        $this->assertTrue($matches->invoke($osm, 'Angkor Wat', [
+            'labels' => ['en' => ['value' => 'Angkor Vat']],
+            'aliases' => ['en' => []],
+        ], 'Angkor Vat'));
+
+        // Khmer label from entity labels (not only en) must be checked.
+        $this->assertTrue($matches->invoke($osm, '?????????', [
+            'labels' => [
+                'km' => ['value' => '?????????'],
+                'en' => ['value' => 'Angkor Wat'],
+            ],
+            'aliases' => ['km' => [], 'en' => []],
+        ], 'Angkor Wat'));
     }
 }

@@ -45,6 +45,7 @@ class OpenStreetMapService
         $this->clock = $clock;
     }
 
+    /** @phpstan-impure */
     private function now(): float
     {
         if (is_callable($this->clock)) {
@@ -59,11 +60,13 @@ class OpenStreetMapService
         $this->gazetteerDeadline = $this->now() + self::GAZETTEER_BUDGET_SECONDS;
     }
 
+    /** @phpstan-impure */
     private function gazetteerBudgetExceeded(): bool
     {
         return $this->gazetteerDeadline !== null && $this->now() >= $this->gazetteerDeadline;
     }
 
+    /** @phpstan-impure */
     private function gazetteerRemainingSeconds(): float
     {
         if ($this->gazetteerDeadline === null) {
@@ -502,6 +505,12 @@ class OpenStreetMapService
                 return null;
             }
 
+            if ($this->gazetteerBudgetExceeded()) {
+                $this->recordOutcome('timeout', 'wikidata');
+
+                return null;
+            }
+
             $entity = Http::timeout(max(0.1, min(5.0, $this->gazetteerRemainingSeconds())))
                 ->withHeaders(['User-Agent' => $this->nominatimUserAgent()])
                 ->get('https://www.wikidata.org/wiki/Special/EntityData/'.$entityId.'.json', [
@@ -697,9 +706,28 @@ class OpenStreetMapService
     public function isLandmarkClass(?string $classId): bool
     {
         $id = $classId !== null ? trim((string) $classId) : '';
-
         if ($id === '') {
             return false;
+        }
+
+        $roots = [
+            'Q41176', // building
+            'Q4989906', // monument
+            'Q12280', // bridge
+            'Q12518', // tower
+            'Q44539', // temple
+            'Q16970', // religious building
+            'Q839954', // archaeological site
+            'Q35145263', // natural geographic object / natural landmark
+        ];
+
+        try {
+            $matched = $this->wikidataIsSubclassOf($id, $roots, 3);
+            if ($matched !== null) {
+                return $matched;
+            }
+        } catch (\Throwable $e) {
+            // Fall back to the exact allowlist on any failure.
         }
 
         return in_array($id, [
@@ -714,25 +742,131 @@ class OpenStreetMapService
     }
 
     /**
-     * Accept a Wikidata hit only when its label or alias matches the model
-     * landmark name after normalization, or similarity >= 0.85.
+     * Follow P279 (subclass of) up to $depth levels. Returns true/false on a
+     * definitive answer, or null on failure so the caller can fall back.
+     */
+    private function wikidataIsSubclassOf(string $classId, array $roots, int $depth): ?bool
+    {
+        $cacheKey = 'wikidata_p279_'.md5($classId.'|'.implode(',', $roots).'|'.$depth);
+        if (Cache::has($cacheKey)) {
+            $cached = Cache::get($cacheKey);
+
+            return is_bool($cached) ? $cached : null;
+        }
+
+        $queue = [[$classId, 0]];
+        $seen = [];
+
+        while ($queue !== []) {
+            [$current, $level] = array_shift($queue);
+            if (isset($seen[$current]) || $level > $depth) {
+                continue;
+            }
+            $seen[$current] = true;
+
+            if (in_array($current, $roots, true)) {
+                Cache::put($cacheKey, true, self::WIKIDATA_CACHE_SECONDS);
+
+                return true;
+            }
+
+            if ($level === $depth) {
+                continue;
+            }
+
+            $parents = $this->wikidataP279Parents($current);
+            if ($parents === null) {
+                return null;
+            }
+            foreach ($parents as $parent) {
+                if (! isset($seen[$parent])) {
+                    $queue[] = [$parent, $level + 1];
+                }
+            }
+        }
+
+        Cache::put($cacheKey, false, self::WIKIDATA_CACHE_SECONDS);
+
+        return false;
+    }
+
+    /**
+     * @return array<int,string>|null list of P279 parent Q-ids, or null on failure
+     */
+    private function wikidataP279Parents(string $entityId): ?array
+    {
+        $cacheKey = 'wikidata_p279_parents_'.md5($entityId);
+        if (Cache::has($cacheKey)) {
+            $cached = Cache::get($cacheKey);
+
+            return is_array($cached) ? $cached : null;
+        }
+
+        if ($this->gazetteerRemainingSeconds() <= 0.0) {
+            $this->recordOutcome('timeout', 'wikidata');
+
+            return null;
+        }
+
+        try {
+            $resp = Http::timeout(max(0.1, min(5.0, $this->gazetteerRemainingSeconds())))
+                ->withHeaders(['User-Agent' => $this->nominatimUserAgent()])
+                ->get('https://www.wikidata.org/wiki/Special/EntityData/'.$entityId.'.json', [
+                    'format' => 'json',
+                ]);
+
+            if (! $resp->successful()) {
+                return null;
+            }
+
+            $data = $resp->json();
+            $claims = is_array($data) ? ($data['entities'][$entityId]['claims']['P279'] ?? []) : [];
+            $parents = [];
+            if (is_array($claims)) {
+                foreach ($claims as $claim) {
+                    $id = is_array($claim) ? ($claim['mainsnak']['datavalue']['value']['id'] ?? null) : null;
+                    if (is_string($id) && $id !== '') {
+                        $parents[] = $id;
+                    }
+                }
+            }
+
+            $parents = array_values(array_unique($parents));
+            Cache::put($cacheKey, $parents, self::WIKIDATA_CACHE_SECONDS);
+
+            return $parents;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Step 4 name check: accept a Wikidata hit only when its label or alias
+     * matches the model landmark name after normalization, or similarity >= 0.85.
      */
     private function wikidataNameMatches(string $landmark, array $entityNode, string $fallbackLabel): bool
     {
         $needle = $this->normalizeLandmarkName($landmark);
-        if ($needle === '') {
+        $needleUnicode = $this->normalizeLandmarkNameUnicode($landmark);
+        if ($needle === '' && $needleUnicode === '') {
             return true;
         }
 
         $candidates = [$fallbackLabel];
 
-        $label = $entityNode['labels']['en']['value'] ?? null;
-        if (is_string($label) && $label !== '') {
-            $candidates[] = $label;
+        $labels = is_array($entityNode['labels'] ?? null) ? $entityNode['labels'] : [];
+        foreach ($labels as $labelNode) {
+            $value = is_array($labelNode) ? ($labelNode['value'] ?? null) : null;
+            if (is_string($value) && $value !== '') {
+                $candidates[] = $value;
+            }
         }
 
-        $aliases = $entityNode['aliases']['en'] ?? [];
-        if (is_array($aliases)) {
+        $aliasesByLang = is_array($entityNode['aliases'] ?? null) ? $entityNode['aliases'] : [];
+        foreach ($aliasesByLang as $aliases) {
+            if (! is_array($aliases)) {
+                continue;
+            }
             foreach ($aliases as $alias) {
                 $value = is_array($alias) ? ($alias['value'] ?? null) : null;
                 if (is_string($value) && $value !== '') {
@@ -742,19 +876,32 @@ class OpenStreetMapService
         }
 
         foreach (array_unique($candidates) as $candidate) {
-            $normalized = $this->normalizeLandmarkName((string) $candidate);
-            if ($normalized === '') {
+            $candidateStr = (string) $candidate;
+            $normalized = $this->normalizeLandmarkName($candidateStr);
+            $normalizedUnicode = $this->normalizeLandmarkNameUnicode($candidateStr);
+            if ($normalized === '' && $normalizedUnicode === '') {
                 continue;
             }
-            if ($normalized === $needle) {
-                return true;
-            }
-            if (str_contains($normalized, $needle) || str_contains($needle, $normalized)) {
-                return true;
-            }
-            similar_text($normalized, $needle, $percent);
-            if (($percent / 100) >= 0.85) {
-                return true;
+
+            foreach ([[$needle, $normalized], [$needleUnicode, $normalizedUnicode]] as [$n, $h]) {
+                if ($n === '' || $h === '') {
+                    continue;
+                }
+                if ($h === $n) {
+                    return true;
+                }
+
+                $shorter = mb_strlen($h) <= mb_strlen($n) ? $h : $n;
+                $shorterWords = preg_split('/\s+/u', trim($shorter), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $allowContainment = count($shorterWords) >= 2 && mb_strlen($shorter) >= 8;
+                if ($allowContainment && (str_contains($h, $n) || str_contains($n, $h))) {
+                    return true;
+                }
+
+                similar_text($h, $n, $percent);
+                if (($percent / 100) >= 0.85) {
+                    return true;
+                }
             }
         }
 
@@ -768,6 +915,16 @@ class OpenStreetMapService
         $value = preg_replace('/\bthe\b/', ' ', $value) ?? $value;
         $value = preg_replace('/[^a-z0-9\s]/', ' ', $value) ?? $value;
         $value = preg_replace('/\s+/', ' ', $value) ?? $value;
+
+        return trim($value);
+    }
+
+    private function normalizeLandmarkNameUnicode(string $name): string
+    {
+        $value = mb_strtolower($name);
+        $value = preg_replace('/\bthe\b/u', ' ', $value) ?? $value;
+        $value = preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $value) ?? $value;
+        $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
 
         return trim($value);
     }

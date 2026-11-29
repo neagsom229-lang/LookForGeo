@@ -1,14 +1,14 @@
-    // ============================================================
-    //  TRACEGEO — STORYBOARD-ACCURATE PROCESSING SEQUENCE
+﻿    // ============================================================
+    //  TRACEGEO ΓÇö STORYBOARD-ACCURATE PROCESSING SEQUENCE
     //
     //  Sequence (matches PDF frames exactly):
-    //  Frame 2 → Flat dark map zooms into random city
-    //  Frame 3 → Switches to 3D starfield globe view
-    //  Frame 4 → Back to flat map, zooms another city
-    //  Frame 5 → Globe again
-    //  Frame 6 → Flat map, another city
+    //  Frame 2 ΓåÆ Flat dark map zooms into random city
+    //  Frame 3 ΓåÆ Switches to 3D starfield globe view
+    //  Frame 4 ΓåÆ Back to flat map, zooms another city
+    //  Frame 5 ΓåÆ Globe again
+    //  Frame 6 ΓåÆ Flat map, another city
     //  ...alternates until analysis done...
-    //  Final   → Cinematic zoom to real target → white flash → results
+    //  Final   ΓåÆ Cinematic zoom to real target ΓåÆ white flash ΓåÆ results
     // ============================================================
 
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -23,10 +23,23 @@
     // inside the 25-minute reaper window -- not the old 120s no-progress cap.
     const AI_WAIT_LABEL = 'Waiting for AI service';
     const AI_WAIT_MAX_MS = 20 * 60 * 1000;
-    const AI_WAIT_CALM_HINT = 'The AI service is busy, so we are retrying automatically. This can take up to about 20 minutes.';
+    const AI_WAIT_CALM_HINT = 'The AI service is busy — we\'re auto-retrying in the background. You can keep this page open; results will appear automatically.';
+
+    const DEBUG = window.__TRACEGEO_DEBUG__ === true || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const dbg = DEBUG ? console.log.bind(console) : () => {};
+    const PERF = window.__TRACEGEO_PERF__ = { polls: 0, aiWaitPolls: 0, reveals: 0, lastPollMs: 0, marks: {} };
+    const perfMark = (name) => { try { performance.mark(name); PERF.marks[name] = performance.now(); } catch (_) {} };
+    const perfMeasure = (name, start, end) => { try { performance.measure(name, start, end); } catch (_) {} };
+    window.__TRACEGEO_NEXT_POLL_DELAY__ = (attempts, aiWaiting) => {
+        const base = POLL_DELAYS_MS[Math.min(Math.max(attempts - 1, 0), POLL_DELAYS_MS.length - 1)];
+        return aiWaiting ? Math.max(base, 8000) : base;
+    };
 
     function nextPollDelay() {
-        return POLL_DELAYS_MS[Math.min(Math.max(pollAttempts - 1, 0), POLL_DELAYS_MS.length - 1)];
+        const base = POLL_DELAYS_MS[Math.min(Math.max(pollAttempts - 1, 0), POLL_DELAYS_MS.length - 1)];
+        // During long AI-wait retries the server state changes slowly; back off to reduce load.
+        if (aiWaitingSince !== null) return Math.max(base, 8000);
+        return base;
     }
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -347,6 +360,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     let streetViewTimer = null;
     let streetViewSession = null;
     let completionTimers = [];
+    let autoRetryTimer = null;
     let currentAnalysisId = null;
     let pollAttempts = 0;
     let consecutiveErrors = 0;
@@ -387,14 +401,14 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
 
     function showError(message, failedAnalysisId) {
         if (DOM.pcError) {
-            DOM.pcError.textContent = `⚠️ ${message}`;
+            DOM.pcError.textContent = `ΓÜá∩╕Å ${message}`;
             DOM.pcError.style.display = 'block';
         }
         if (DOM.statusDot) {
             DOM.statusDot.style.background = 'var(--danger)';
             DOM.statusDot.style.boxShadow = '0 0 20px var(--danger)';
         }
-        showToast('❌ ' + message);
+        showToast('Γ¥î ' + message);
 
         if (failedAnalysisId) {
             // Keep the card visible so the Retry action is reachable.
@@ -408,13 +422,29 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
 
     function showRetryButton(analysisId) {
         if (!DOM.pcRetry) return;
+        if (autoRetryTimer) { clearInterval(autoRetryTimer); autoRetryTimer = null; }
         DOM.pcRetry.style.display = 'inline-flex';
         DOM.pcRetry.disabled = false;
-        DOM.pcRetry.textContent = 'Retry analysis';
         DOM.pcRetry.dataset.analysisId = String(analysisId);
+        let remaining = 15;
+        const render = () => {
+            DOM.pcRetry.textContent = remaining > 0 ? `Auto-retry in ${remaining}s — click to retry now` : 'Retrying...';
+        };
+        render();
+        autoRetryTimer = setInterval(() => {
+            remaining -= 1;
+            if (!DOM.pcRetry || DOM.pcRetry.style.display === 'none') { clearInterval(autoRetryTimer); autoRetryTimer = null; return; }
+            if (remaining <= 0) {
+                clearInterval(autoRetryTimer); autoRetryTimer = null;
+                retryFailedAnalysis();
+                return;
+            }
+            render();
+        }, 1000);
     }
 
     function hideRetryButton() {
+        if (autoRetryTimer) { clearInterval(autoRetryTimer); autoRetryTimer = null; }
         if (!DOM.pcRetry) return;
         DOM.pcRetry.style.display = 'none';
         DOM.pcRetry.disabled = false;
@@ -422,6 +452,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     }
 
     async function retryFailedAnalysis() {
+        if (autoRetryTimer) { clearInterval(autoRetryTimer); autoRetryTimer = null; }
         const id = DOM.pcRetry && DOM.pcRetry.dataset.analysisId;
         if (!id) return;
         if (DOM.pcRetry) {
@@ -449,7 +480,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             startAnalysis(parseInt(id, 10), sessionStorage.getItem('uploadedImage') || uploadedImageURL);
         } catch (err) {
             if (DOM.pcError) {
-                DOM.pcError.textContent = `⚠️ ${err.message || 'Retry failed'}`;
+                DOM.pcError.textContent = `ΓÜá∩╕Å ${err.message || 'Retry failed'}`;
                 DOM.pcError.style.display = 'block';
             }
             if (DOM.pcRetry) {
@@ -471,8 +502,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         if (!el) {
             el = document.createElement('div');
             el.id = 'pcHint';
-            el.style.cssText = 'margin-top:10px;padding:8px 10px;border-radius:8px;' +
-                'background:rgba(255,193,7,.12);color:#ffd54f;font-size:12px;line-height:1.4;display:none;';
+            el.style.display = 'none';
             const anchor = DOM.pcSteps || DOM.pcScanning;
             if (anchor && anchor.parentElement) {
                 anchor.parentElement.insertBefore(el, anchor.nextSibling);
@@ -480,7 +510,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 DOM.progressCard.appendChild(el);
             }
         }
-        el.textContent = '💡 ' + hint;
+        el.textContent = '≡ƒÆí ' + hint;
         el.style.display = 'block';
         if (toast !== false) showToast(hint);
     }
@@ -548,7 +578,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             const safeZoom = Math.min(Math.max(zoom || 2, 1), 18);
 
             if (!earthMapInstance) {
-                console.warn('⚠️ earthMapInstance not initialized');
+                console.warn('ΓÜá∩╕Å earthMapInstance not initialized');
                 resolve();
                 return;
             }
@@ -718,10 +748,13 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             }
         });
 
+        let lastW = 0, lastH = 0;
         function resize() {
             const rect = canvas.getBoundingClientRect();
-            const w = rect.width || 1;
-            const h = rect.height || 1;
+            const w = Math.max(1, Math.floor(rect.width));
+            const h = Math.max(1, Math.floor(rect.height));
+            if (w === lastW && h === lastH) return;
+            lastW = w; lastH = h;
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
@@ -778,16 +811,21 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             resize
         } = earthScene;
 
-        function frame() {
+        let lastStarTs = 0;
+        function frame(ts) {
+            if (document.hidden) { earthAnimId = null; return; }
+            earthAnimId = requestAnimationFrame(frame);
+            if (ts && lastStarTs && (ts - lastStarTs) < 33) return; // ~30fps cap
+            lastStarTs = ts || 0;
             resize();
             if (!prefersReducedMotion) {
                 earth.rotation.y += 0.0016;
                 clouds.rotation.y += 0.0021;
             }
             renderer.render(scene, camera);
-            earthAnimId = requestAnimationFrame(frame);
         }
-        frame();
+        if (earthAnimId) cancelAnimationFrame(earthAnimId);
+        frame(0);
     }
 
     function stopStarfield() {
@@ -796,6 +834,17 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             earthAnimId = null;
         }
     }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        if (!earthAnimId && earthScene && DOM.starfieldCanvas && DOM.starfieldCanvas.offsetParent !== null) {
+            initStarfield();
+        }
+        if (!resultEarthAnimId && resultEarthScene && DOM.resultGlobeCanvas && DOM.resultGlobeCanvas.classList.contains('active')
+            && Number.isFinite(lastResultLat) && Number.isFinite(lastResultLng)) {
+            startResultGlobe(lastResultLat, lastResultLng, lastResultName);
+        }
+    });
 
     function setGlobeMarker(lat, lng, isTarget = false) {
         if (!earthScene) return;
@@ -820,13 +869,15 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     function drawStaticGlobe(canvas) {
         if (!canvas) return () => {};
         const t = buildEarthScene(canvas);
-        let animId = null;
-        (function frame() {
+        let animId = null, lastTs = 0;
+        (function frame(ts) {
+            animId = requestAnimationFrame(frame);
+            if (ts && lastTs && (ts - lastTs) < 33) return;
+            lastTs = ts || 0;
             t.resize();
             if (!prefersReducedMotion) t.earth.rotation.y += 0.003;
             t.renderer.render(t.scene, t.camera);
-            animId = requestAnimationFrame(frame);
-        })();
+        })(0);
         return () => {
             if (animId) cancelAnimationFrame(animId);
         };
@@ -835,7 +886,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     // ---- Dedicated 3D globe instance for the RESULTS panel ----
     // FIX: this used to try to reuse #starfieldCanvas + earthScene, but that
     // canvas sits outside .results-split's stacking context (z-index 1-2)
-    // while .results-split is z-index 20 with opaque panes on top of it —
+    // while .results-split is z-index 20 with opaque panes on top of it ΓÇö
     // so toggling "3D Globe" after results appeared visually did nothing;
     // the flat map underneath just kept showing. This is a separate scene
     // bound to #resultGlobeCanvas, which lives *inside* #satPane.
@@ -848,10 +899,16 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     let resultEarthAnimId = null;
     let resultGlobeMarkerMesh = null;
     let targetName = '';
+    let lastResultLat = null;
+    let lastResultLng = null;
+    let lastResultName = '';
 
     function startResultGlobe(lat, lng, name) {
         if (!DOM.resultGlobeCanvas) return;
         targetName = name || 'Target Location';
+        lastResultLat = lat;
+        lastResultLng = lng;
+        lastResultName = targetName;
 
         if (!resultEarthScene) {
             resultEarthScene = buildEarthScene(DOM.resultGlobeCanvas);
@@ -907,36 +964,48 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         let hasTriggered = false;
 
         // Listen for when the user stops interacting (zoom/rotate/pan)
-        controls.addEventListener('end', () => {
-            // ✅ USE THIS: camera.position.distanceTo(controls.target)
+        if (controls._traceGeoEndHandler) controls.removeEventListener('end', controls._traceGeoEndHandler);
+        controls._traceGeoEndHandler = () => {
+            // Use camera distance to target for zoom threshold.
             const distance = camera.position.distanceTo(controls.target);
 
             if (!hasTriggered && distance < ZOOM_TO_MAP_THRESHOLD) {
                 hasTriggered = true;
                 switchFromGlobeToMap(lat, lng);
             }
-        });
+        };
+        controls.addEventListener('end', controls._traceGeoEndHandler);
         // =================================
 
+        let lastLabelX = -1, lastLabelY = -1, lastFrameTs = 0;
         function updateLabel() {
             if (!label || !resultGlobeMarkerMesh) return;
             const vector = resultGlobeMarkerMesh.position.clone();
             vector.project(camera);
-            const x = (vector.x * 0.5 + 0.5) * DOM.resultGlobeCanvas.clientWidth;
-            const y = (-vector.y * 0.5 + 0.5) * DOM.resultGlobeCanvas.clientHeight;
-            label.style.left = x + 'px';
-            label.style.top = y + 'px';
-            label.style.display = 'block';
-            label.textContent = '📍 ' + targetName;
+            const w = DOM.resultGlobeCanvas.clientWidth;
+            const h = DOM.resultGlobeCanvas.clientHeight;
+            const x = Math.round((vector.x * 0.5 + 0.5) * w);
+            const y = Math.round((-vector.y * 0.5 + 0.5) * h);
+            if (x !== lastLabelX || y !== lastLabelY) {
+                label.style.left = '0px'; label.style.top = '0px'; label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+                lastLabelX = x; lastLabelY = y;
+            }
+            if (label.style.display !== 'block') label.style.display = 'block';
+            const nextText = '?? ' + targetName;
+            if (label.textContent !== nextText) label.textContent = nextText;
         }
 
-        function frame() {
+        function frame(ts) {
+            if (document.hidden) { resultEarthAnimId = null; return; }
+            resultEarthAnimId = requestAnimationFrame(frame);
+            if (ts && lastFrameTs && (ts - lastFrameTs) < 33) return; // ~30fps cap
+            lastFrameTs = ts || 0;
             resize();
             controls.update();
             updateLabel();
             renderer.render(scene, camera);
-            resultEarthAnimId = requestAnimationFrame(frame);
         }
+        if (resultEarthAnimId) cancelAnimationFrame(resultEarthAnimId);
         frame();
     }
 
@@ -948,12 +1017,12 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         const label = document.getElementById('resultGlobeLabel');
         if (label) label.style.display = 'none';
     }
-    // ========== SWITCH BETWEEN FLAT MAP ↔ GLOBE (pre-results exploration) ==========
+    // ========== SWITCH BETWEEN FLAT MAP Γåö GLOBE (pre-results exploration) ==========
     function showGlobeMode(statusText) {
         DOM.mapEarthContainer.classList.add('hidden');
         DOM.starfieldCanvas.classList.add('visible');
         DOM.globeModeBadge.classList.add('visible');
-        if (DOM.mapStatusText) DOM.mapStatusText.textContent = statusText || '🌐 3D Globe scan active...';
+        if (DOM.mapStatusText) DOM.mapStatusText.textContent = statusText || '≡ƒîÉ 3D Globe scan active...';
     }
 
     function showFlatMapMode() {
@@ -974,7 +1043,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 explorationIndex = i;
 
                 if (i % 2 === 1) {
-                    showGlobeMode(`🌐 Scanning ${wp.name}...`);
+                    showGlobeMode(`≡ƒîÉ Scanning ${wp.name}...`);
                     setGlobeMarker(wp.lat, wp.lng, false);
                     if (DOM.pcScanning) DOM.pcScanning.textContent = `// SCANNING ${wp.name.toUpperCase()}`;
                     await sleep(3200);
@@ -986,7 +1055,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
 
                 showFlatMapMode();
                 if (DOM.mapStatusText) {
-                    DOM.mapStatusText.textContent = `🌍 Probing ${wp.name}...`;
+                    DOM.mapStatusText.textContent = `≡ƒîì Probing ${wp.name}...`;
                 }
                 if (DOM.pcScanning) DOM.pcScanning.textContent = `// PROBING ${wp.name.toUpperCase()}`;
 
@@ -1032,7 +1101,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             });
         }
 
-        if (DOM.mapStatusText) DOM.mapStatusText.textContent = `🎯 Target acquired — ${name}...`;
+        if (DOM.mapStatusText) DOM.mapStatusText.textContent = `≡ƒÄ» Target acquired ΓÇö ${name}...`;
         if (DOM.pcScanning) DOM.pcScanning.textContent = `// PINPOINTING ${name.toUpperCase()}`;
 
         await flyEarthTo(latNum, lngNum, 2.5, 1400);
@@ -1050,7 +1119,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         await sleep(900);
 
         if (DOM.mapStatusText) {
-            DOM.mapStatusText.innerHTML = `<span class="target-found">🎯 ${name} — CONFIRMED!</span>`;
+            DOM.mapStatusText.innerHTML = `<span class="target-found">≡ƒÄ» ${name} ΓÇö CONFIRMED!</span>`;
         }
     }
 
@@ -1059,31 +1128,33 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         if (!DOM.pcSub) return;
         const elapsed = startTime ? (Date.now() - startTime) / 1000 : 0;
         DOM.pcSub.textContent =
-            `Elapsed ${elapsed.toFixed(1)}s · Progress ${Math.min(progress || 0, 100)}% · Engine TraceGeo AI`;
+            `Elapsed ${elapsed.toFixed(1)}s ┬╖ Progress ${Math.min(progress || 0, 100)}% ┬╖ Engine TraceGeo AI`;
     }
 
     function updateProgressCard(stage, progress, label) {
         const labels = {
-            0: 'Reading uploaded image…',
-            1: 'Extracting visual features…',
-            2: 'Running visual analysis…',
-            3: 'Running Bayesian evidence fusion…',
-            4: 'Pinpointing location…',
+            0: 'Reading uploaded imageΓÇª',
+            1: 'Extracting visual featuresΓÇª',
+            2: 'Running visual analysisΓÇª',
+            3: 'Running Bayesian evidence fusionΓÇª',
+            4: 'Pinpointing locationΓÇª',
         };
         const p = Math.min(progress || 0, 100);
-        if (DOM.pcHeadline) DOM.pcHeadline.textContent = label || labels[stage] || 'Analyzing…';
+        if (DOM.pcHeadline) DOM.pcHeadline.textContent = label || labels[stage] || 'AnalyzingΓÇª';
         if (DOM.pcFill) DOM.pcFill.style.width = p + '%';
         if (p > lastProgress) {
             lastProgressTime = Date.now();
         }
         lastProgress = p;
         renderSub(lastProgress);
-        document.querySelectorAll('.pc-steps .pcs').forEach(el => {
+        if (!updateProgressCard._steps) updateProgressCard._steps = Array.from(document.querySelectorAll('.pc-steps .pcs'));
+        for (let i = 0; i < updateProgressCard._steps.length; i++) {
+            const el = updateProgressCard._steps[i];
             const idx = parseInt(el.dataset.step, 10);
             el.classList.remove('active', 'done');
             if (idx < stage) el.classList.add('done');
             else if (idx === stage) el.classList.add('active');
-        });
+        }
     }
 
     // ========== SESSION ==========
@@ -1150,7 +1221,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 return r.json();
             })
             .then(data => {
-                console.log('📊', data);
+                PERF.polls++; dbg('??', data);
                 consecutiveErrors = 0;
 
                 if (data.image_url) {
@@ -1173,6 +1244,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                     String(data.stage_label || '').indexOf(AI_WAIT_LABEL) === 0;
 
                 if (waitingForAI) {
+                    PERF.aiWaitPolls++;
                     if (aiWaitingSince === null) aiWaitingSince = Date.now();
                 } else {
                     aiWaitingSince = null;
@@ -1221,13 +1293,13 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                         const tName = result.landmark_name || result.city || result.place || 'Unknown Location';
                         const canReveal = isValidCoord(tLat, tLng) && !result.coordinates_missing;
 
-                        console.log('Target coordinates:', {
+                        dbg('Target coordinates:', {
                             tLat,
                             tLng,
                             tName,
                             canReveal
                         });
-                        console.log('📦 Full result:', result);
+                        dbg('?? Full result:', result);
 
                         // No fallback flight: with missing coordinates we keep
                         // the current view and show the honest status message.
@@ -1270,12 +1342,17 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 if (data.hint) {
                     showQueueHint(data.hint);
                 } else if (aiWaitWithinBudget) {
-                    showQueueHint(AI_WAIT_CALM_HINT, false);
+                    const waited = aiWaitingSince ? Math.max(0, Math.floor((Date.now() - aiWaitingSince) / 1000)) : 0;
+                    const mins = Math.floor(waited / 60);
+                    const secs = waited % 60;
+                    const elapsed = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+                    showQueueHint(`${AI_WAIT_CALM_HINT} (waiting ${elapsed}, checking automatically)`, false);
+                    if (DOM.navStatus) DOM.navStatus.textContent = `Auto-checking… waiting ${elapsed}`;
                 } else {
                     hideQueueHint();
                 }
 
-                pollTimer = setTimeout(pollStatus, nextPollDelay());
+                const _pollDelay = nextPollDelay(); PERF.lastPollMs = _pollDelay; pollTimer = setTimeout(pollStatus, _pollDelay);
             })
             .catch(err => {
                 console.error('Poll error:', err);
@@ -1329,8 +1406,15 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     }
 
     function revealResults(data) {
+        PERF.reveals++;
+        perfMark('reveal:start');
         if (DOM.progressCard) DOM.progressCard.style.display = 'none';
-        if (DOM.resultsSplit) DOM.resultsSplit.classList.add('show');
+        if (DOM.resultsSplit) {
+            DOM.resultsSplit.classList.add('show');
+            setTimeout(() => {
+                try { DOM.resultsSplit.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' }); } catch (_) {}
+            }, 250);
+        }
 
         if (DOM.globeTransition && DOM.globeTransitionCanvas) {
             DOM.globeTransition.classList.remove('fade-out');
@@ -1374,28 +1458,6 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             factors.push(`Model self-reported ${data.model_reported_confidence}% (not used for this score).`);
         }
         const alternatives = Array.isArray(data.alternatives) ? data.alternatives : [];
-        if (DOM.confidenceEvidence) {
-            DOM.confidenceEvidence.style.display = factors.length ? 'block' : 'none';
-            if (DOM.confidenceFactors) {
-                DOM.confidenceFactors.innerHTML = '';
-                factors.forEach(f => {
-                    const li = document.createElement('li');
-                    li.textContent = f;
-                    DOM.confidenceFactors.appendChild(li);
-                });
-            }
-            if (DOM.confidenceAlternatives) {
-                DOM.confidenceAlternatives.style.display = alternatives.length ? 'block' : 'none';
-                if (DOM.alternativeList) {
-                    DOM.alternativeList.innerHTML = '';
-                    alternatives.forEach(a => {
-                        const li = document.createElement('li');
-                        li.textContent = `${a.location || a.city || 'Unknown'} (${a.probability ?? 0}%)`;
-                        DOM.alternativeList.appendChild(li);
-                    });
-                }
-            }
-        }
 
         if (DOM.placeTitle) DOM.placeTitle.textContent = data.landmark_name || data.city || 'Unknown';
         if (DOM.placeCountry) DOM.placeCountry.textContent = data.country || '';
@@ -1421,16 +1483,92 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         const uncertaintyRadiusM = Number(data.uncertainty_radius_m ?? 0);
         const coordinateDisagreementKm = Number(data.coordinate_disagreement_km ?? 0);
         const locationDisagreed = coordinateDisagreementKm > 5;
-        const approximateArea = locationPrecision === 'approximate';
+        const lp = globalThis.LocationPrecision;
+        const approximateArea = lp ? lp.isApproximateArea(locationPrecision) : (locationPrecision === 'approximate');
 
         if (locationDisagreed && DOM.mapStatusText) {
-            DOM.mapStatusText.textContent = 'Model and gazetteer disagree by ' + coordinateDisagreementKm.toFixed(1) + ' km — showing model estimate with widened uncertainty';
+            DOM.mapStatusText.textContent = 'Model and gazetteer disagree by ' + coordinateDisagreementKm.toFixed(1) + ' km ? showing model estimate with widened uncertainty';
         }
+
+        function scheduleRevealFrame(callback) {
+            if (prefersReducedMotion || typeof window.requestAnimationFrame !== 'function') {
+                setTimeout(callback, 0);
+                return;
+            }
+            // Double rAF: the first frame lets the browser lay out the newly
+            // shown results split; the second does the expensive DOM work.
+            window.requestAnimationFrame(() => window.requestAnimationFrame(callback));
+        }
+
+        const renderReasoning = () => {
+            if (DOM.confidenceEvidence) {
+                DOM.confidenceEvidence.style.display = factors.length ? 'block' : 'none';
+                if (DOM.confidenceFactors) {
+                    DOM.confidenceFactors.innerHTML = '';
+                    factors.forEach(f => {
+                        const li = document.createElement('li');
+                        li.textContent = f;
+                        DOM.confidenceFactors.appendChild(li);
+                    });
+                }
+                if (DOM.confidenceAlternatives) {
+                    DOM.confidenceAlternatives.style.display = alternatives.length ? 'block' : 'none';
+                    if (DOM.alternativeList) {
+                        DOM.alternativeList.innerHTML = '';
+                        alternatives.forEach(a => {
+                            const li = document.createElement('li');
+                            li.textContent = `${a.location || a.city || 'Unknown'} (${a.probability ?? 0}%)`;
+                            DOM.alternativeList.appendChild(li);
+                        });
+                    }
+                }
+            }
+
+            if (DOM.reasoningText) {
+                const reasoning = data.reasoning || 'No reasoning available.';
+                const latStr = hasCoords ?
+                    `${Math.abs(lat).toFixed(4)}? ${lat>=0?'N':'S'}, ${Math.abs(lng).toFixed(4)}? ${lng>=0?'E':'W'}` :
+                    'N/A';
+
+                // Honest heading: "confirmed" needs a valid pin AND a score at or
+                // above the defined threshold AND no low_confidence flag.
+                const headingText = window.ConfidenceHeading
+                    ? window.ConfidenceHeading.evidenceHeading(
+                        confidence,
+                        hasCoords && !data.coordinates_missing,
+                        data.low_confidence === true
+                    )
+                    : ((hasCoords && !data.coordinates_missing && data.low_confidence !== true && confidence >= 65)
+                        ? 'CONFIRMED LOCATION EVIDENCE'
+                        : 'Possible location (low evidence)');
+                const confirmedHeading = headingText === 'CONFIRMED LOCATION EVIDENCE';
+                const headingColor = confirmedHeading ? 'var(--success)' : 'var(--warning)';
+                const headingBg = confirmedHeading ? 'rgba(45,212,191,0.05)' : 'rgba(245,158,11,0.06)';
+
+                DOM.reasoningText.innerHTML = `
+                    <div style="margin-bottom:12px; padding:10px; border-left:3px solid ${headingColor}; background:${headingBg};">
+                        <strong style="color:${headingColor};">${headingText}</strong><br>
+                        <span style="color:var(--text-secondary);">Landmark: <strong>${data.landmark_name || data.city || 'Unknown'}</strong></span><br>
+                        <span style="color:var(--text-secondary);">Coordinates: <strong>${latStr}</strong></span><br>
+                        <span style="color:var(--text-secondary);">Confidence: <strong>${confidence}%</strong></span><br>
+                        ${data.confidence_floor_applied === true
+                            ? '<span style="color:var(--warning);"><strong>Low evidence (score floored)</strong></span><br>'
+                            : ''}
+                    </div>
+                    <div style="line-height:1.8;">
+                        <strong style="color:var(--accent);">AI Reasoning:</strong><br>
+                        ${reasoning}
+                    </div>
+                    ${approximateArea ? '<span style="color:var(--warning);"><strong>Approximate area</strong> (uncertainty ~' + (Number(uncertaintyRadiusM ?? 0) / 1000).toFixed(1) + ' km)</span>' : ''}
+                    ${locationDisagreed ? '<span style="color:var(--warning);"><strong>Model/gazetteer disagreement: ' + coordinateDisagreementKm.toFixed(1) + ' km (model kept; uncertainty widened)</strong></span>' : ''}
+                `;
+            }
+        };
 
         if (DOM.photoFrame) {
             const imgUrl = data.image_url || data.result?.image_url || data.result_image_url || uploadedImageURL ||
                 sessionStorage.getItem('uploadedImage');
-            console.log('🧪 Full imgUrl:', imgUrl);
+            dbg('?? Full imgUrl:', imgUrl);
 
             // Split the heavy tail across animation frames instead of doing
             // Leaflet map init + image decode + control binding in one
@@ -1442,18 +1580,11 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 renderResultMap(data, lat, lng, hasCoords, imgUrl);
                 scheduleRevealFrame(() => {
                     renderResultMedia(data, imgUrl, lat, lng, hasCoords);
+                    renderReasoning();
                 });
             });
-        }
-
-        function scheduleRevealFrame(callback) {
-            if (prefersReducedMotion || typeof window.requestAnimationFrame !== 'function') {
-                setTimeout(callback, 0);
-                return;
-            }
-            // Double rAF: the first frame lets the browser lay out the newly
-            // shown results split; the second does the expensive DOM work.
-            window.requestAnimationFrame(() => window.requestAnimationFrame(callback));
+        } else {
+            scheduleRevealFrame(renderReasoning);
         }
 
         function renderResultMap(data, lat, lng, hasCoords, imgUrl) {
@@ -1499,10 +1630,13 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             // dashed circle only for area-level answers ("Approximate area").
             // A gazetteer-backed landmark pin has its own (small) radius and is
             // drawn as a pin, never as an area circle.
-            const uncertaintyRadiusM = Number(data.uncertainty_radius_m ?? 0);
-            if (approximateArea && uncertaintyRadiusM > 0) {
+            const areaRadiusM = Number(data.uncertainty_radius_m ?? 0);
+            const drawAreaCircle = lp
+                ? lp.shouldDrawUncertaintyCircle(locationPrecision, areaRadiusM)
+                : (approximateArea && areaRadiusM > 0);
+            if (drawAreaCircle) {
                 L.circle([lat, lng], {
-                    radius: uncertaintyRadiusM,
+                    radius: areaRadiusM,
                     color: '#f59e0b',
                     weight: 2,
                     dashArray: '6 6',
@@ -1552,46 +1686,8 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             }
             setupControls(data, lat, lng, hasCoords);
         }
-
-        if (DOM.reasoningText) {
-            const reasoning = data.reasoning || 'No reasoning available.';
-            const latStr = hasCoords ?
-                `${Math.abs(lat).toFixed(4)}° ${lat>=0?'N':'S'}, ${Math.abs(lng).toFixed(4)}° ${lng>=0?'E':'W'}` :
-                'N/A';
-
-            // Honest heading: "confirmed" needs a valid pin AND a score at or
-            // above the defined threshold AND no low_confidence flag.
-            const headingText = window.ConfidenceHeading
-                ? window.ConfidenceHeading.evidenceHeading(
-                    confidence,
-                    hasCoords && !data.coordinates_missing,
-                    data.low_confidence === true
-                )
-                : ((hasCoords && !data.coordinates_missing && data.low_confidence !== true && confidence >= 65)
-                    ? 'CONFIRMED LOCATION EVIDENCE'
-                    : 'Possible location (low evidence)');
-            const confirmedHeading = headingText === 'CONFIRMED LOCATION EVIDENCE';
-            const headingColor = confirmedHeading ? 'var(--success)' : 'var(--warning)';
-            const headingBg = confirmedHeading ? 'rgba(45,212,191,0.05)' : 'rgba(245,158,11,0.06)';
-
-            DOM.reasoningText.innerHTML = `
-                <div style="margin-bottom:12px; padding:10px; border-left:3px solid ${headingColor}; background:${headingBg};">
-                    <strong style="color:${headingColor};">${headingText}</strong><br>
-                    <span style="color:var(--text-secondary);">Landmark: <strong>${data.landmark_name || data.city || 'Unknown'}</strong></span><br>
-                    <span style="color:var(--text-secondary);">Coordinates: <strong>${latStr}</strong></span><br>
-                    <span style="color:var(--text-secondary);">Confidence: <strong>${confidence}%</strong></span><br>
-                    ${data.confidence_floor_applied === true
-                        ? '<span style="color:var(--warning);"><strong>Low evidence (score floored)</strong></span><br>'
-                        : ''}
-                </div>
-                <div style="line-height:1.8;">
-                    <strong style="color:var(--accent);">AI Reasoning:</strong><br>
-                    ${reasoning}
-                </div>
-                ${approximateArea ? '<span style="color:var(--warning);"><strong>Approximate area</strong> (uncertainty ~' + (uncertaintyRadiusM / 1000).toFixed(1) + ' km)</span>' : ''}
-                ${locationDisagreed ? '<span style="color:var(--warning);"><strong>Model/gazetteer disagreement: ' + coordinateDisagreementKm.toFixed(1) + ' km (model kept; uncertainty widened)</strong></span>' : ''}
-            `;
-        }
+        perfMark('reveal:end');
+        perfMeasure('reveal', 'reveal:start', 'reveal:end');
     }
 
     // ========== CONTROLS ==========
@@ -1605,7 +1701,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         set('copyCoordsBtn', () => {
             if (!hasCoords) return;
             navigator.clipboard?.writeText(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
-            showToast('📋 Coordinates copied!');
+            showToast('≡ƒôï Coordinates copied!');
         });
 
         const roadsBtn = document.getElementById('roadsToggle');
@@ -1674,7 +1770,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             if (roadsBtn) roadsBtn.classList.remove('active');
             if (terrainBtn) terrainBtn.classList.add('active');
 
-            showToast('🗺️ Zoomed to precise location!');
+            showToast('≡ƒù║∩╕Å Zoomed to precise location!');
         };
 
         // ===== STRICT MODE SWITCHING =====
@@ -1692,7 +1788,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             streetBtn.classList.remove('active');
             roadsBtn.classList.remove('active');
             terrainBtn.classList.remove('active');
-            showToast('🌐 Real 3D Globe Mode Active');
+            showToast('≡ƒîÉ Real 3D Globe Mode Active');
         };
 
         const switchToStreetView = () => {
@@ -1710,7 +1806,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             globeBtn.classList.remove('active');
             roadsBtn.classList.remove('active');
             terrainBtn.classList.remove('active');
-            showToast('📸 Real-Time Street View Active');
+            showToast('≡ƒô╕ Real-Time Street View Active');
         };
 
         // Choose default view based on screen size
@@ -1755,7 +1851,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         set('saveReportBtn', () => exportReport(data, lat, lng));
         set('shareBtn', async () => {
             const summary =
-                `${data.landmark_name || data.city || 'Location'}${hasCoords ? ` — ${lat.toFixed(4)}, ${lng.toFixed(4)}` : ''}`;
+                `${data.landmark_name || data.city || 'Location'}${hasCoords ? ` ΓÇö ${lat.toFixed(4)}, ${lng.toFixed(4)}` : ''}`;
             if (navigator.share) {
                 try {
                     await navigator.share({
@@ -1768,7 +1864,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                     /* user cancelled */ }
             }
             navigator.clipboard?.writeText(summary);
-            showToast('📋 Summary copied to clipboard!');
+            showToast('≡ƒôï Summary copied to clipboard!');
         });
 
         // ===== PHOTO ACTIONS =====
@@ -1782,7 +1878,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         });
         set('reverseSearchBtn', () => {
             if (!uploadedImageURL) {
-                showToast('❌ No image to search.');
+                showToast('Γ¥î No image to search.');
                 return;
             }
             window.open(`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(uploadedImageURL)}`,
@@ -1863,7 +1959,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         <div class="street-setup-notice">
             <i class="fas fa-street-view"></i>
             <h4>Street View needs one setup step</h4>
-            <p>Inline Street View requires a free Google Maps Embed API key — it isn't configured yet, so it can't show the real panorama here.</p>
+            <p>Inline Street View requires a free Google Maps Embed API key ΓÇö it isn't configured yet, so it can't show the real panorama here.</p>
             <button class="street-setup-cta" id="streetOpenRealBtn">
                 <i class="fas fa-up-right-from-square"></i> Open real Street View
             </button>
@@ -1881,7 +1977,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         <button class="street-back" id="streetBackBtn"><i class="fas fa-arrow-left"></i></button>
         <div class="street-loading-notice" id="streetLoadingNotice">
             <div class="spinner"></div>
-            <p>Loading Street View…</p>
+            <p>Loading Street ViewΓÇª</p>
         </div>
         <iframe id="streetIframe" style="opacity:0;" src="${embedSrc}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allow="accelerometer; gyroscope; magnetometer; fullscreen"></iframe>
         <button class="street-open-full" id="streetOpenFullBtn" style="display:none;"><i class="fas fa-expand"></i> Open Full Street View</button>
@@ -1899,7 +1995,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         <div class="street-setup-notice">
             <i class="fas fa-street-view"></i>
             <h4>Street View is taking too long</h4>
-            <p>It didn't load in time — this can happen if a browser extension, network, or firewall is blocking Google Maps embeds. You can still open the real panorama in a new tab.</p>
+            <p>It didn't load in time ΓÇö this can happen if a browser extension, network, or firewall is blocking Google Maps embeds. You can still open the real panorama in a new tab.</p>
             <button class="street-setup-cta" id="streetOpenRealBtn">
                 <i class="fas fa-up-right-from-square"></i> Open real Street View
             </button>
@@ -1953,7 +2049,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     function exportReport(data, lat, lng) {
         const hasCoords = isValidCoord(lat, lng);
         const latStr = hasCoords ?
-            `${Math.abs(lat).toFixed(6)}° ${lat>=0?'N':'S'}, ${Math.abs(lng).toFixed(6)}° ${lng>=0?'E':'W'}` : 'N/A';
+            `${Math.abs(lat).toFixed(6)}┬░ ${lat>=0?'N':'S'}, ${Math.abs(lng).toFixed(6)}┬░ ${lng>=0?'E':'W'}` : 'N/A';
         const confidence = data.confidence ?? 0;
         const tier = confidence >= 80 ? 'HIGH' : confidence >= 50 ? 'MEDIUM' : 'LOW';
 
@@ -1972,10 +2068,10 @@ Confidence:  ${confidence}% (${tier})
 
 EVIDENCE CHAIN
 --------------------------------------------
-• Verified Landmark: ${data.landmark_name || 'Unknown'}
-• Latitude: ${latStr}
-• Visual markers matched: ${(data.tags || []).join(', ') || 'N/A'}
-• Image Source: ${uploadedImageURL || 'N/A'}
+ΓÇó Verified Landmark: ${data.landmark_name || 'Unknown'}
+ΓÇó Latitude: ${latStr}
+ΓÇó Visual markers matched: ${(data.tags || []).join(', ') || 'N/A'}
+ΓÇó Image Source: ${uploadedImageURL || 'N/A'}
 
 AI REASONING
 --------------------------------------------
@@ -1991,7 +2087,7 @@ TraceGeo OSINT Intelligence`;
         a.href = URL.createObjectURL(blob);
         a.download = `TraceGeo_${(data.landmark_name || 'Report').replace(/\s+/g, '_')}.txt`;
         a.click();
-        showToast('📄 Report exported!');
+        showToast('≡ƒôä Report exported!');
     }
 
     // ========== ENTRY POINT ==========
@@ -2016,8 +2112,8 @@ TraceGeo OSINT Intelligence`;
             DOM.statusDot.style.boxShadow = '0 0 20px var(--warning)';
         }
 
-        showToast('🔍 Analysis in progress…');
-        updateProgressCard(0, 5, 'Starting analysis…');
+        showToast('≡ƒöì Analysis in progressΓÇª');
+        updateProgressCard(0, 5, 'Starting analysisΓÇª');
 
         if (elapsedInterval) clearInterval(elapsedInterval);
         elapsedInterval = setInterval(() => {
@@ -2030,12 +2126,13 @@ TraceGeo OSINT Intelligence`;
         const startPt = GLOBAL_WAYPOINTS[Math.floor(Math.random() * GLOBAL_WAYPOINTS.length)];
         initEarthMap([startPt.lat, startPt.lng], 3);
 
-        if (DOM.mapStatusText) DOM.mapStatusText.textContent = '🌍 Initializing OSINT Engine...';
+        if (DOM.mapStatusText) DOM.mapStatusText.textContent = '≡ƒîì Initializing OSINT Engine...';
 
         pollStatus();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        perfMark('dom:init:start');
         if (DOM.pcRetry) DOM.pcRetry.addEventListener('click', retryFailedAnalysis);
 
         const analysisId = sessionStorage.getItem('analysisId');
@@ -2044,11 +2141,17 @@ TraceGeo OSINT Intelligence`;
         if (analysisId) {
             startAnalysis(analysisId, uploadedImage);
         } else {
-            initStarfield();
-            showGlobeMode('🌍 Ready for analysis');
-            if (DOM.statusDot) DOM.statusDot.style.background = 'var(--success)';
-            showToast('🌍 OSINT Engine ready');
+            const initIdle = () => {
+                initStarfield();
+                showGlobeMode('?? Ready for analysis');
+                if (DOM.statusDot) DOM.statusDot.style.background = 'var(--success)';
+                showToast('? OSINT Engine ready');
+            };
+            if ('requestIdleCallback' in window) requestIdleCallback(initIdle, { timeout: 500 });
+            else setTimeout(initIdle, 60);
         }
+        perfMark('dom:init:end');
+        perfMeasure('dom:init', 'dom:init:start', 'dom:init:end');
     });
 
     // ========== COORDINATED RESIZE & LAYOUT HANDLING ==========
@@ -2098,9 +2201,9 @@ TraceGeo OSINT Intelligence`;
             DOM.statusDot.style.background = 'var(--success)';
             DOM.statusDot.style.boxShadow = '0 0 20px var(--success)';
         }
-        showToast('⏹️ Analysis cancelled');
+        showToast('ΓÅ╣∩╕Å Analysis cancelled');
     });
 
-    console.log('✅ TraceGeo loaded — storyboard-accurate sequence active');
-    console.log('🗺️  Flat map ↔ 3D starfield globe alternation enabled');
-    console.log('⌨️  Press ESC to cancel.');
+    dbg('? TraceGeo loaded ? storyboard-accurate sequence active');
+    dbg('???  Flat map ? 3D starfield globe alternation enabled');
+    dbg('??  Press ESC to cancel.');
