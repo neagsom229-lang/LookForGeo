@@ -709,16 +709,16 @@
         },
         {
             "name": "firebase/php-jwt",
-            "version": "v7.3.0",
+            "version": "v7.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/googleapis/php-jwt.git",
-                "reference": "80013d089d8de1b69c8cf4b495d44c11738d8ef3"
+                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/googleapis/php-jwt/zipball/80013d089d8de1b69c8cf4b495d44c11738d8ef3",
-                "reference": "80013d089d8de1b69c8cf4b495d44c11738d8ef3",
+                "url": "https://api.github.com/repos/googleapis/php-jwt/zipball/3fa0862d301f0a84395ae359332315206ae64bf3",
+                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3",
                 "shasum": ""
             },
             "require": {
@@ -777,9 +777,9 @@
             ],
             "support": {
                 "issues": "https://github.com/googleapis/php-jwt/issues",
-                "source": "https://github.com/googleapis/php-jwt/tree/v7.3.0"
+                "source": "https://github.com/googleapis/php-jwt/tree/v7.3.1"
             },
-            "time": "2026-12-09T00:57:42+00:00"
+            "time": "2026-12-16T02:48:32+00:00"
         },
         {
             "name": "fruitcake/php-cors",
@@ -854,16 +854,16 @@
         },
         {
             "name": "google/auth",
-            "version": "v1.56.0",
+            "version": "v1.56.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/googleapis/google-auth-library-php.git",
-                "reference": "750eedc8877d66d2bfb26897b93852a21b597d55"
+                "reference": "e69c613de20e26ac22ff5ebd45aedda35076c2e4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/googleapis/google-auth-library-php/zipball/750eedc8877d66d2bfb26897b93852a21b597d55",
-                "reference": "750eedc8877d66d2bfb26897b93852a21b597d55",
+                "url": "https://api.github.com/repos/googleapis/google-auth-library-php/zipball/e69c613de20e26ac22ff5ebd45aedda35076c2e4",
+                "reference": "e69c613de20e26ac22ff5ebd45aedda35076c2e4",
                 "shasum": ""
             },
             "require": {
@@ -918,22 +918,22 @@
             "support": {
                 "docs": "https://cloud.google.com/php/docs/reference/auth/latest",
                 "issues": "https://github.com/googleapis/google-auth-library-php/issues",
-                "source": "https://github.com/googleapis/google-auth-library-php/tree/v1.56.0"
+                "source": "https://github.com/googleapis/google-auth-library-php/tree/v1.56.1"
             },
-            "time": "2026-12-09T00:57:42+00:00"
+            "time": "2026-12-16T02:48:32+00:00"
         },
         {
             "name": "google/cloud-ai-platform",
-            "version": "v1.69.0",
+            "version": "v1.70.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/googleapis/google-cloud-php-ai-platform.git",
-                "reference": "9126e29a4d03f0e057853918914be1c5f60093e6"
+                "reference": "aaf7bf459eb18e2b73ab8bc512320634127ca959"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/googleapis/google-cloud-php-ai-platform/zipball/9126e29a4d03f0e057853918914be1c5f60093e6",
-                "reference": "9126e29a4d03f0e057853918914be1c5f60093e6",
+                "url": "https://api.github.com/repos/googleapis/google-cloud-php-ai-platform/zipball/aaf7bf459eb18e2b73ab8bc512320634127ca959",
+                "reference": "aaf7bf459eb18e2b73ab8bc512320634127ca959",
                 "shasum": ""
             },
             "require": {
@@ -968,9 +968,9 @@
             ],
             "description": "Google Cloud Ai Platform Client for PHP",
             "support": {
-                "source": "https://github.com/googleapis/google-cloud-php-ai-platform/tree/v1.69.0"
+                "source": "https://github.com/googleapis/google-cloud-php-ai-platform/tree/v1.70.0"
             },
-            "time": "2026-12-07T23:48:04+00:00"
+            "time": "2026-12-09T00:57:42+00:00"
         },
         {
             "name": "google/cloud-core",
@@ -1158,20 +1158,20 @@
         },
         {
             "name": "google/gax",
-            "version": "v1.52.1",
+            "version": "v1.52.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/googleapis/gax-php.git",
-                "reference": "b8aae856a21c0cac00329a4efe1db42127733dce"
+                "reference": "6a8e49afb97977ad76cfd9e0fe5ec2fb283459d7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/googleapis/gax-php/zipball/b8aae856a21c0cac00329a4efe1db42127733dce",
-                "reference": "b8aae856a21c0cac00329a4efe1db42127733dce",
+                "url": "https://api.github.com/repos/googleapis/gax-php/zipball/6a8e49afb97977ad76cfd9e0fe5ec2fb283459d7",
+                "reference": "6a8e49afb97977ad76cfd9e0fe5ec2fb283459d7",
                 "shasum": ""
             },
             "require": {
-                "google/auth": "^1.53",
+                "google/auth": "^1.56.1",
                 "google/common-protos": "^4.9",
                 "google/grpc-gcp": "^0.5",
                 "google/longrunning": "~0.4",
@@ -1215,9 +1215,9 @@
             ],
             "support": {
                 "issues": "https://github.com/googleapis/gax-php/issues",
-                "source": "https://github.com/googleapis/gax-php/tree/v1.52.1"
+                "source": "https://github.com/googleapis/gax-php/tree/v1.52.2"
             },
-            "time": "2026-12-03T00:17:29+00:00"
+            "time": "2026-12-16T02:48:32+00:00"
         },
         {
             "name": "google/grpc-gcp",
@@ -1416,16 +1416,16 @@
         },
         {
             "name": "grpc/grpc",
-            "version": "1.86.0",
+            "version": "1.86.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/grpc/grpc-php.git",
-                "reference": "9a57c4cf4f9f4a810747b6683c930809cd28ab0a"
+                "reference": "a567ef7076dd10cbb88854df6ad82ad36806459d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/grpc/grpc-php/zipball/9a57c4cf4f9f4a810747b6683c930809cd28ab0a",
-                "reference": "9a57c4cf4f9f4a810747b6683c930809cd28ab0a",
+                "url": "https://api.github.com/repos/grpc/grpc-php/zipball/a567ef7076dd10cbb88854df6ad82ad36806459d",
+                "reference": "a567ef7076dd10cbb88854df6ad82ad36806459d",
                 "shasum": ""
             },
             "require": {
@@ -1454,28 +1454,28 @@
                 "rpc"
             ],
             "support": {
-                "source": "https://github.com/grpc/grpc-php/tree/v1.86.0"
+                "source": "https://github.com/grpc/grpc-php/tree/v1.86.1"
             },
-            "time": "2026-11-30T14:01:08+00:00"
+            "time": "2026-12-16T03:36:57+00:00"
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "7.18.0",
+            "version": "7.19.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "fbb22db4a1b4619163a68dc1a7e9ff24efac63f0"
+                "reference": "b63861354193ae6b39c8fba17338076742d3d38e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/fbb22db4a1b4619163a68dc1a7e9ff24efac63f0",
-                "reference": "fbb22db4a1b4619163a68dc1a7e9ff24efac63f0",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/b63861354193ae6b39c8fba17338076742d3d38e",
+                "reference": "b63861354193ae6b39c8fba17338076742d3d38e",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
                 "guzzlehttp/promises": "^2.6.2",
-                "guzzlehttp/psr7": "^2.13.7",
+                "guzzlehttp/psr7": "^2.13.8",
                 "php": "^7.2.5 || ^8.0",
                 "psr/http-client": "^1.0",
                 "symfony/deprecation-contracts": "^2.5 || ^3.0",
@@ -1568,7 +1568,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/7.18.0"
+                "source": "https://github.com/guzzle/guzzle/tree/7.19.1"
             },
             "funding": [
                 {
@@ -1584,7 +1584,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T17:25:01+00:00"
+            "time": "2026-12-17T00:46:39+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -1672,16 +1672,16 @@
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "2.13.7",
+            "version": "2.13.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/psr7.git",
-                "reference": "efbd6638fa19e42cefbe89ed4f3467ed473991bb"
+                "reference": "18359f9bc85cd6827f5dc59fc820499fc2ddd9f3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/psr7/zipball/efbd6638fa19e42cefbe89ed4f3467ed473991bb",
-                "reference": "efbd6638fa19e42cefbe89ed4f3467ed473991bb",
+                "url": "https://api.github.com/repos/guzzle/psr7/zipball/18359f9bc85cd6827f5dc59fc820499fc2ddd9f3",
+                "reference": "18359f9bc85cd6827f5dc59fc820499fc2ddd9f3",
                 "shasum": ""
             },
             "require": {
@@ -1771,7 +1771,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/psr7/issues",
-                "source": "https://github.com/guzzle/psr7/tree/2.13.7"
+                "source": "https://github.com/guzzle/psr7/tree/2.13.8"
             },
             "funding": [
                 {
@@ -1787,7 +1787,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-06T00:13:21+00:00"
+            "time": "2026-12-15T23:17:28+00:00"
         },
         {
             "name": "guzzlehttp/uri-template",
@@ -3563,21 +3563,21 @@
         },
         {
             "name": "predis/predis",
-            "version": "v3.8.0",
+            "version": "v3.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/predis/predis.git",
-                "reference": "874b4e62982c541ffeea4dc7227a8965e695462d"
+                "reference": "3eb6e58b2719ce9d0fe1b91e426b992f4756d339"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/predis/predis/zipball/874b4e62982c541ffeea4dc7227a8965e695462d",
-                "reference": "874b4e62982c541ffeea4dc7227a8965e695462d",
+                "url": "https://api.github.com/repos/predis/predis/zipball/3eb6e58b2719ce9d0fe1b91e426b992f4756d339",
+                "reference": "3eb6e58b2719ce9d0fe1b91e426b992f4756d339",
                 "shasum": ""
             },
             "require": {
                 "php": "^7.2 || ^8.0",
-                "psr/http-message": "^1.0|^2.0"
+                "psr/http-message": "^1.1|^2.0"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.3",
@@ -3614,7 +3614,7 @@
             ],
             "support": {
                 "issues": "https://github.com/predis/predis/issues",
-                "source": "https://github.com/predis/predis/tree/v3.8.0"
+                "source": "https://github.com/predis/predis/tree/v3.8.1"
             },
             "funding": [
                 {
@@ -3622,7 +3622,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-23T20:38:59+00:00"
+            "time": "2026-12-14T01:38:08+00:00"
         },
         {
             "name": "psr/cache",
