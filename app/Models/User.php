@@ -43,7 +43,7 @@ class User extends Authenticatable
         // Default true for legacy rows / missing attribute; explicit false disables.
         // Invalid non-null values fail closed (disabled).
         $raw = $this->getAttributes();
-        if (!array_key_exists('password_login_enabled', $raw)) {
+        if (! array_key_exists('password_login_enabled', $raw)) {
             return true;
         }
         $value = $raw['password_login_enabled'];
@@ -60,6 +60,7 @@ class User extends Authenticatable
         if ($value === 0 || $value === '0') {
             return false;
         }
+
         return false;
     }
 }

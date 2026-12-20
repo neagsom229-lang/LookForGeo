@@ -24,20 +24,21 @@ class SupabaseAuthVerifier
                 ->acceptJson()
                 ->withHeaders([
                     'apikey' => $publishableKey,
-                    'Authorization' => 'Bearer ' . $accessToken,
+                    'Authorization' => 'Bearer '.$accessToken,
                 ])
-                ->get($baseUrl . '/auth/v1/user');
+                ->get($baseUrl.'/auth/v1/user');
         } catch (\Throwable $e) {
             Log::warning('supabase_auth_verify_failed', ['reason' => 'http_exception']);
+
             return ['ok' => false, 'error' => 'Unable to verify Google sign-in right now.'];
         }
 
-        if (!$response->ok()) {
+        if (! $response->ok()) {
             return ['ok' => false, 'error' => 'Google sign-in could not be verified.'];
         }
 
         $user = $response->json();
-        if (!is_array($user)) {
+        if (! is_array($user)) {
             return ['ok' => false, 'error' => 'Invalid authentication response.'];
         }
 
@@ -46,13 +47,13 @@ class SupabaseAuthVerifier
         $emailConfirmedAt = $user['email_confirmed_at'] ?? null;
         $identities = $user['identities'] ?? null;
 
-        if (!is_string($id) || $id === '' || !is_string($email) || $email === '') {
+        if (! is_string($id) || $id === '' || ! is_string($email) || $email === '') {
             return ['ok' => false, 'error' => 'Invalid authentication identity.'];
         }
-        if (!is_string($emailConfirmedAt) || trim($emailConfirmedAt) === '') {
+        if (! is_string($emailConfirmedAt) || trim($emailConfirmedAt) === '') {
             return ['ok' => false, 'error' => 'Google email is not verified.'];
         }
-        if (!is_array($identities)) {
+        if (! is_array($identities)) {
             return ['ok' => false, 'error' => 'Missing identity provider information.'];
         }
 
@@ -70,7 +71,7 @@ class SupabaseAuthVerifier
         $identityData = $googleIdentity['identity_data'] ?? null;
         $emailVerified = is_array($identityData) ? ($identityData['email_verified'] ?? null) : null;
         $isVerified = $emailVerified === true || $emailVerified === 'true' || $emailVerified === 1;
-        if (!$isVerified) {
+        if (! $isVerified) {
             return ['ok' => false, 'error' => 'Google email is not verified.'];
         }
 

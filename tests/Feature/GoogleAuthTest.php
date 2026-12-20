@@ -67,7 +67,7 @@ class GoogleAuthTest extends TestCase
     {
         $user = User::factory()->create(['email' => 'person@example.com']);
 
-        $mapper = new SupabaseIdentityMapper();
+        $mapper = new SupabaseIdentityMapper;
         $result = $mapper->resolveForLogin([
             'id' => 'supabase-uuid-3',
             'email' => 'person@example.com',
@@ -82,7 +82,7 @@ class GoogleAuthTest extends TestCase
 
     public function test_identity_mapper_creates_google_only_user(): void
     {
-        $mapper = new SupabaseIdentityMapper();
+        $mapper = new SupabaseIdentityMapper;
         $result = $mapper->resolveForLogin([
             'id' => 'supabase-uuid-4',
             'email' => 'new-google@example.com',
@@ -104,7 +104,7 @@ class GoogleAuthTest extends TestCase
             'password_login_enabled' => false,
         ]);
 
-        $mapper = new SupabaseIdentityMapper();
+        $mapper = new SupabaseIdentityMapper;
         $result = $mapper->resolveForLogin([
             'id' => 'supabase-uuid-5',
             'email' => 'mapped@example.com',

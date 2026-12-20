@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\Auth\SupabaseAuthVerifier;
 use App\Services\Auth\SupabaseIdentityMapper;
 use Illuminate\Http\Request;
@@ -42,19 +43,20 @@ class SupabaseAuthController extends Controller
             'state' => $state,
         ]);
 
-        return redirect()->away($supabaseUrl . '/auth/v1/authorize?' . $query);
+        return redirect()->away($supabaseUrl.'/auth/v1/authorize?'.$query);
     }
 
     public function callback(Request $request, SupabaseAuthVerifier $verifier, SupabaseIdentityMapper $mapper)
     {
         $oauth = $request->session()->pull('supabase_oauth');
-        if (!is_array($oauth)) {
+        if (! is_array($oauth)) {
             return redirect('/login')->withErrors(['email' => 'Google sign-in session expired. Please try again.']);
         }
 
         $error = $request->query('error_description') ?: $request->query('error');
         if (is_string($error) && $error !== '') {
             Log::warning('supabase_oauth_callback_error', ['error' => Str::limit($error, 120)]);
+
             return redirect('/login')->withErrors(['email' => 'Google sign-in was cancelled or failed.']);
         }
 
@@ -65,7 +67,7 @@ class SupabaseAuthController extends Controller
         $intent = (string) ($oauth['intent'] ?? 'login');
         $startedAt = (int) ($oauth['started_at'] ?? 0);
 
-        if ($expectedState === '' || $state === '' || !hash_equals($expectedState, $state)) {
+        if ($expectedState === '' || $state === '' || ! hash_equals($expectedState, $state)) {
             return redirect('/login')->withErrors(['email' => 'Invalid Google sign-in state. Please try again.']);
         }
         if ($code === '' || $codeVerifier === '') {
@@ -89,39 +91,41 @@ class SupabaseAuthController extends Controller
                 ->asJson()
                 ->acceptJson()
                 ->withHeaders(['apikey' => $publishableKey])
-                ->post($supabaseUrl . '/auth/v1/token?grant_type=pkce', [
+                ->post($supabaseUrl.'/auth/v1/token?grant_type=pkce', [
                     'auth_code' => $code,
                     'code_verifier' => $codeVerifier,
                 ]);
         } catch (\Throwable $e) {
             Log::warning('supabase_oauth_code_exchange_failed', ['reason' => 'http_exception']);
+
             return redirect('/login')->withErrors(['email' => 'Unable to complete Google sign-in right now.']);
         }
 
-        if (!$tokenResponse->ok()) {
+        if (! $tokenResponse->ok()) {
             return redirect('/login')->withErrors(['email' => 'Google sign-in could not be completed.']);
         }
 
         $accessToken = $tokenResponse->json('access_token');
-        if (!is_string($accessToken) || $accessToken === '') {
+        if (! is_string($accessToken) || $accessToken === '') {
             return redirect('/login')->withErrors(['email' => 'Google sign-in token was missing.']);
         }
 
         $verified = $verifier->verifyAccessToken($accessToken);
         unset($accessToken);
-        if (!($verified['ok'] ?? false)) {
+        $identity = $verified['user'] ?? null;
+        if (! $verified['ok'] || ! is_array($identity)) {
             return redirect('/login')->withErrors(['email' => $verified['error'] ?? 'Google sign-in could not be verified.']);
         }
 
-        $result = $mapper->resolveForLogin($verified['user']);
-        if (!($result['ok'] ?? false)) {
+        $result = $mapper->resolveForLogin($identity);
+        $user = $result['user'] ?? null;
+        if (! $result['ok'] || ! $user instanceof User) {
             return redirect('/login')->withErrors(['email' => $result['error'] ?? 'Unable to sign in with Google.']);
         }
 
-        $user = $result['user'];
         Auth::login($user, false);
         $request->session()->regenerate();
 
-        return redirect('/')->with('success', 'Welcome, ' . $user->name . '!');
+        return redirect('/')->with('success', 'Welcome, '.$user->name.'!');
     }
 }

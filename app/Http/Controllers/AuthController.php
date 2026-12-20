@@ -42,9 +42,10 @@ class AuthController extends Controller
         $credentials = $request->only('email', 'password');
 
         $user = User::where('email', $request->email)->first();
-        if ($user && !$user->isPasswordLoginEnabled()) {
+        if ($user && ! $user->isPasswordLoginEnabled()) {
             // Preserve timing shape; do not reveal more than necessary.
             Hash::check((string) $request->password, (string) $user->password);
+
             return redirect()->back()
                 ->withErrors(['email' => 'This account uses Google sign-in. Please continue with Google.'])
                 ->withInput();
@@ -138,8 +139,9 @@ class AuthController extends Controller
         // Manual credential check (no web session side effects)
         $user = User::where('email', $request->email)->first();
 
-        if ($user && !$user->isPasswordLoginEnabled()) {
+        if ($user && ! $user->isPasswordLoginEnabled()) {
             Hash::check((string) $request->password, (string) $user->password);
+
             return response()->json([
                 'success' => false,
                 'message' => 'This account uses Google sign-in.',
