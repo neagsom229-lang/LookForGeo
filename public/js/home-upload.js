@@ -37,5 +37,8 @@
   }
 
   root.HomeUpload = Object.assign(root.HomeUpload || {}, { createUploadFetch, isAllowedCloudinaryURL });
-  if (typeof module !== 'undefined' && module.exports) module.exports = { createUploadFetch, isAllowedCloudinaryURL };
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { createUploadFetch };
+    module.exports.isAllowedCloudinaryURL = isAllowedCloudinaryURL;
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
