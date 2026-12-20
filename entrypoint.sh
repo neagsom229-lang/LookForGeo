@@ -1,24 +1,32 @@
 #!/bin/sh
 set -e
 
-echo "⏳ Waiting for database connection (max 12 attempts, 5s apart = at least 60s total wait)..."
-attempt=0
-while [ "$attempt" -lt 12 ]; do
-  attempt=$((attempt + 1))
-  # Print the real migration error to the Render log on every attempt.
-  if output=$(php artisan migrate --force 2>&1); then
+# Render preDeployCommand (eligible paid services) should run migrations once.
+# If you configure preDeployCommand: "php artisan migrate --force", set
+# RUN_STARTUP_MIGRATIONS=false to avoid running migrations on every container start.
+# Default remains true for backward compatibility / plans without preDeployCommand.
+if [ "${RUN_STARTUP_MIGRATIONS:-true}" = "false" ]; then
+  echo "Startup migrations skipped (RUN_STARTUP_MIGRATIONS=false)."
+else
+  echo "Waiting for database connection (max 12 attempts, 5s apart = at least 60s total wait)..."
+  attempt=0
+  while [ "$attempt" -lt 12 ]; do
+    attempt=$((attempt + 1))
+    # Print the real migration error to the Render log on every attempt.
+    if output=$(php artisan migrate --force 2>&1); then
+      printf '%s\n' "$output"
+      break
+    fi
     printf '%s\n' "$output"
-    break
-  fi
-  printf '%s\n' "$output"
-  if [ "$attempt" -ge 12 ]; then
-    echo "ERROR: migrations still failing after 12 attempts; exiting non-zero so Render marks the deploy failed."
-    exit 1
-  fi
-  echo "Migration attempt $attempt/12 failed; retrying in 5 seconds..."
-  sleep 5
-done
-echo "✅ Migrations completed."
+    if [ "$attempt" -ge 12 ]; then
+      echo "ERROR: migrations still failing after 12 attempts; exiting non-zero so Render marks the deploy failed."
+      exit 1
+    fi
+    echo "Migration attempt $attempt/12 failed; retrying in 5 seconds..."
+    sleep 5
+  done
+fi
+echo "Migrations completed."
 
 echo "🔗 Creating storage link (if not exists)..."
 # Ensure the target directory exists
