@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Gemini\GeminiResultEnhancer;
 use App\Services\GeminiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -117,5 +118,65 @@ class AiFallbackTest extends TestCase
                 && $request->hasHeader('HTTP-Referer', 'https://lookforgeo.test')
                 && $request->hasHeader('X-OpenRouter-Title', 'LookForGeo');
         });
+    }
+
+    /**
+     * OpenAI-compatible fallback output is validated after parsing. A malformed
+     * fallback must fail closed before enrichment or geocoding can run.
+     */
+    public function test_malformed_fallback_result_fails_closed_before_enrichment(): void
+    {
+        config([
+            'services.gemini.key' => 'test-gemini-key',
+            'services.gemini.model' => 'gemini-test',
+            'services.gemini.fallback_model' => 'gemini-test',
+            'services.gemini.hedge_after' => 0,
+            'services.gemini.retries' => 0,
+            'services.gemini.max_total_time' => 20,
+            'services.gemini.min_attempt_seconds' => 1,
+            'services.gemini.confidence_reverse_geocode' => false,
+            'services.gemini.confidence_forward_geocode' => false,
+            'services.gemini.forward_geocode_missing' => false,
+            'services.ai_fallback.enabled' => true,
+            'services.ai_fallback.key' => 'test-fallback-key',
+            'services.ai_fallback.base_url' => 'https://fallback.example/v1',
+            'services.ai_fallback.model' => 'free-vision-model',
+            'services.ai_fallback.timeout' => 5,
+        ]);
+
+        $malformed = json_encode([
+            'landmark_name' => 'Test Landmark',
+            'city' => 'Phnom Penh',
+            'country' => 'Cambodia',
+            'confidence' => 70,
+            'reasoning' => 'Visual clues match.',
+            'description' => 'desc',
+            'latitude' => 11.5564,
+            'longitude' => null,
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::response(['error' => ['status' => 'UNAVAILABLE']], 503),
+            'https://fallback.example/v1/chat/completions' => Http::response([
+                'choices' => [['message' => ['content' => $malformed]]],
+            ], 200),
+        ]);
+
+        $this->mock(GeminiResultEnhancer::class, function ($mock) {
+            $mock->shouldNotReceive('enhance');
+        });
+
+        $result = app(GeminiService::class)->analyzeGeolocation('fake-image-bytes', []);
+
+        $this->assertTrue((bool) ($result['is_error'] ?? false));
+        $this->assertStringContainsString(
+            'not valid for the geolocation schema',
+            (string) ($result['error_message'] ?? '')
+        );
+        $this->assertArrayNotHasKey('winner', $result);
+        $this->assertArrayNotHasKey('fallback_provider', $result);
+        // Only Gemini (503) and the fallback completion were called: no OSM/geocoding request.
+        Http::assertSentCount(2);
     }
 }

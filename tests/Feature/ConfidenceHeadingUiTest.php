@@ -14,10 +14,13 @@ class ConfidenceHeadingUiTest extends TestCase
     {
         $js = (string) file_get_contents(base_path('public/js/confidence-heading.js'));
 
-        $this->assertStringContainsString('CONFIRMED_HEADING_MIN = 65', $js);
-        $this->assertStringContainsString("CONFIRMED_LABEL = 'CONFIRMED LOCATION EVIDENCE'", $js);
-        $this->assertStringContainsString("POSSIBLE_LABEL = 'Possible location (low evidence)'", $js);
-        $this->assertStringContainsString('score >= CONFIRMED_HEADING_MIN', $js);
+        $this->assertStringContainsString('STRONG_HEADING_MIN = 65', $js);
+        $this->assertStringContainsString("STRONG_LABEL = 'Strong location evidence'", $js);
+        $this->assertStringContainsString("LIMITED_LABEL = 'Limited location evidence'", $js);
+        $this->assertStringContainsString('score >= STRONG_HEADING_MIN', $js);
+        // Backward-compatible aliases remain for existing callers.
+        $this->assertStringContainsString('CONFIRMED_HEADING_MIN', $js);
+        $this->assertStringContainsString('POSSIBLE_LABEL', $js);
     }
 
     public function test_analysis_uses_the_helper_and_never_hardcodes_confirmed(): void
@@ -25,14 +28,15 @@ class ConfidenceHeadingUiTest extends TestCase
         $js = (string) file_get_contents(base_path('public/js/analysis.js'));
 
         $this->assertStringContainsString('window.ConfidenceHeading.evidenceHeading', $js);
-        $this->assertStringContainsString('${headingText}', $js);
-        $this->assertStringContainsString("'Possible location (low evidence)'", $js);
+        $this->assertStringContainsString('headingText', $js);
+        $this->assertStringContainsString("'Limited location evidence'", $js);
 
-        // The old unconditional green heading must be gone.
+        // The old unconditional green/confirmed heading must be gone.
         $this->assertStringNotContainsString(
-            '<strong style="color:var(--success);">CONFIRMED LOCATION EVIDENCE</strong>',
+            'CONFIRMED LOCATION EVIDENCE',
             $js
         );
+        $this->assertStringNotContainsString('CONFIRMED!', $js);
     }
 
     public function test_analysis_page_loads_the_helper_before_analysis_js(): void

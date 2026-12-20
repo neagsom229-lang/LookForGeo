@@ -482,8 +482,14 @@
         const block = btn.parentElement;
         const code = block.innerText.replace('Copy', '').trim();
         navigator.clipboard.writeText(code).then(() => {
-            btn.innerHTML = '<i class="fas fa-check"></i>';
-            setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i>', 2000);
+            btn.replaceChildren();
+            const ok = document.createElement('i'); ok.className = 'fas fa-check';
+            btn.appendChild(ok);
+            setTimeout(() => {
+                btn.replaceChildren();
+                const copy = document.createElement('i'); copy.className = 'fas fa-copy';
+                btn.appendChild(copy);
+            }, 2000);
         });
     }
 

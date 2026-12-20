@@ -13,6 +13,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app-ui.css') }}">
 
     <style>
     /* ============================================
@@ -147,7 +148,6 @@
             width: 100%;
             justify-content: center;
         }
-    }
     }
 
     html {
@@ -1824,16 +1824,20 @@
         navToggle.addEventListener('click', () => {
             navLinks.classList.toggle('open');
             // Switch icon between bars and X
-            navToggle.innerHTML = navLinks.classList.contains('open') ?
-                '<i class="fas fa-times"></i>' :
-                '<i class="fas fa-bars"></i>';
+            navToggle.replaceChildren();
+            const navIcon = document.createElement('i');
+            navIcon.className = navLinks.classList.contains('open') ? 'fas fa-times' : 'fas fa-bars';
+            navToggle.appendChild(navIcon);
         });
 
         // Close menu when a link is clicked
         navLinks.querySelectorAll('a').forEach(link => {
             link.addEventListener('click', () => {
                 navLinks.classList.remove('open');
-                navToggle.innerHTML = '<i class="fas fa-bars"></i>';
+                navToggle.replaceChildren();
+                const navIcon = document.createElement('i');
+                navIcon.className = 'fas fa-bars';
+                navToggle.appendChild(navIcon);
             });
         });
     }
@@ -1868,7 +1872,10 @@
             info: 'fa-circle-info',
             warning: 'fa-triangle-exclamation'
         };
-        icon.innerHTML = `<i class="fas ${icons[type] || icons.success}"></i>`;
+        icon.replaceChildren();
+        const toastI = document.createElement('i');
+        toastI.className = 'fas ' + (icons[type] || icons.success);
+        icon.appendChild(toastI);
         icon.className = `icon ${type}`;
         msg.textContent = message;
         toast.classList.add('show');
@@ -2052,7 +2059,9 @@
         formData.append('image', file);
 
         if (DOM.urlAnalyzeBtn) {
-            DOM.urlAnalyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            DOM.urlAnalyzeBtn.replaceChildren();
+            const sp = document.createElement('i'); sp.className = 'fas fa-spinner fa-spin';
+            DOM.urlAnalyzeBtn.appendChild(sp);
             DOM.urlAnalyzeBtn.disabled = true;
         }
         const contextInput = document.getElementById('contextInput');
@@ -2154,7 +2163,9 @@
         if (DOM.fileNameText) DOM.fileNameText.textContent = `${url.substring(0, 50)}...`;
 
         if (DOM.urlAnalyzeBtn) {
-            DOM.urlAnalyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            DOM.urlAnalyzeBtn.replaceChildren();
+            const sp2 = document.createElement('i'); sp2.className = 'fas fa-spinner fa-spin';
+            DOM.urlAnalyzeBtn.appendChild(sp2);
             DOM.urlAnalyzeBtn.disabled = true;
         }
 
@@ -2302,7 +2313,9 @@
     function resetUploadUI() {
         if (DOM.uploadProgress) DOM.uploadProgress.style.display = 'none';
         if (DOM.urlAnalyzeBtn) {
-            DOM.urlAnalyzeBtn.innerHTML = '<i class="fas fa-arrow-right"></i> Analyze';
+            DOM.urlAnalyzeBtn.replaceChildren();
+            const ar = document.createElement('i'); ar.className = 'fas fa-arrow-right';
+            DOM.urlAnalyzeBtn.append(ar, document.createTextNode(' Analyze'));
             DOM.urlAnalyzeBtn.disabled = false;
         }
         if (DOM.uploadProgressFill) DOM.uploadProgressFill.style.width = '0%';
@@ -2338,54 +2351,148 @@
                     });
                 }
 
-                // ✅ SAFE CHECK for Recent Grid
+                function safeImageUrl(value) {
+                    if (typeof value !== 'string') return '';
+                    const raw = value.trim();
+                    if (!raw || raw.length > 2048) return '';
+                    if (raw.startsWith('//')) return '';
+                    try {
+                        const u = new URL(raw, window.location.origin);
+                        if (u.username || u.password) return '';
+                        // Same-origin URLs (including relative /storage/... resolved by URL parser).
+                        if (u.origin === window.location.origin) {
+                            if (u.protocol === 'https:' || u.protocol === 'http:') return u.href;
+                            return '';
+                        }
+                        // External images: https only (e.g. S3 signed URLs). No host allowlist hardcoded here.
+                        if (u.protocol === 'https:') return u.href;
+                    } catch (_) {}
+                    return '';
+                }
+                function safePositiveInt(value) {
+                    const n = Number(value);
+                    return Number.isInteger(n) && n > 0 ? n : null;
+                }
+                function safeNonNegativeInt(value) {
+                    const n = Number(value);
+                    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+                }
+                function safeConfidencePercent(value) {
+                    const n = Number(value);
+                    if (!Number.isFinite(n) || n < 0 || n > 100) return '0';
+                    return String(Math.round(n));
+                }
+
+                // Safe DOM rendering for recent landmarks (no innerHTML with untrusted data).
                 const recentGrid = document.getElementById('recentGrid');
                 if (recentGrid) {
+                    recentGrid.replaceChildren();
                     if (data.recent && data.recent.length > 0) {
-                        recentGrid.innerHTML = data.recent.map(item => {
-                            let imageUrl = item.image_url; // Already a full URL or null – use it as-is
-
-                            const landmark = escapeHtml(item.landmark_name || 'Unknown');
-                            const city = escapeHtml(item.city || '');
-                            const country = escapeHtml(item.country || '');
+                        data.recent.forEach(item => {
+                            const imageUrl = safeImageUrl(item && item.image_url);
+                            const landmark = typeof item?.landmark_name === 'string' && item.landmark_name.trim() ? item.landmark_name.trim() : 'Unknown';
+                            const city = typeof item?.city === 'string' ? item.city.trim() : '';
+                            const country = typeof item?.country === 'string' ? item.country.trim() : '';
                             const location = [city, country].filter(Boolean).join(', ');
+                            const id = safePositiveInt(item && item.id);
 
-                            return `
-                                <a href="/analysis" class="recent-item" data-id="${item.id}">
-                                    <div class="thumb">
-                                        ${imageUrl ? `<img src="${imageUrl}" alt="${landmark}" loading="lazy">` : '<i class="fas fa-image"></i>'}
-                                    </div>
-                                    <div class="name">${landmark}</div>
-                                    <div class="loc">${location || 'Location unknown'}</div>
-                                    <div class="conf">${escapeHtml(String(item.confidence || 0))}%</div>
-                                </a>
-                            `;
-                        }).join('');
+                            const a = document.createElement('a');
+                            a.href = '/analysis';
+                            a.className = 'recent-item';
+                            if (id !== null) a.dataset.id = String(id);
+
+                            const thumb = document.createElement('div');
+                            thumb.className = 'thumb';
+                            if (imageUrl) {
+                                const img = document.createElement('img');
+                                img.src = imageUrl;
+                                img.alt = landmark;
+                                img.loading = 'lazy';
+                                img.referrerPolicy = 'no-referrer';
+                                thumb.appendChild(img);
+                            } else {
+                                const icon = document.createElement('i');
+                                icon.className = 'fas fa-image';
+                                thumb.appendChild(icon);
+                            }
+
+                            const name = document.createElement('div');
+                            name.className = 'name';
+                            name.textContent = landmark;
+
+                            const loc = document.createElement('div');
+                            loc.className = 'loc';
+                            loc.textContent = location || 'Location unknown';
+
+                            const conf = document.createElement('div');
+                            conf.className = 'conf';
+                            conf.textContent = safeConfidencePercent(item && item.confidence) + '%';
+
+                            a.append(thumb, name, loc, conf);
+                            recentGrid.appendChild(a);
+                        });
                     } else {
-                        recentGrid.innerHTML =
-                            '<div class="empty-state"><i class="fas fa-inbox"></i><p>No recent analyses yet.</p>' +
-                            '<a href="/" class="btn btn-primary">Upload your first photo</a></div>';
+                        const empty = document.createElement('div');
+                        empty.className = 'empty-state';
+                        const icon = document.createElement('i');
+                        icon.className = 'fas fa-inbox';
+                        const p = document.createElement('p');
+                        p.textContent = 'No recent analyses yet.';
+                        const link = document.createElement('a');
+                        link.href = '/';
+                        link.className = 'btn btn-primary';
+                        link.textContent = 'Upload your first photo';
+                        empty.append(icon, p, link);
+                        recentGrid.appendChild(empty);
                     }
                 }
 
-                // ✅ FIX: Added null check for Popular Grid (This was the crash!)
+                // Safe DOM rendering for popular landmarks (no innerHTML with untrusted data).
                 const popularGrid = document.getElementById('popularGrid');
                 if (popularGrid) {
+                    popularGrid.replaceChildren();
                     if (data.popular && data.popular.length > 0) {
-                        popularGrid.innerHTML = data.popular.map((item, index) => `
-                            <div class="popular-item">
-                                <span class="rank">#${index + 1}</span>
-                                <div class="info">
-                                    <div class="name">${escapeHtml(item.landmark_name || 'Unknown')}</div>
-                                    <div class="country">${escapeHtml(item.country || '')}</div>
-                                </div>
-                                <span class="count">${item.count || 0}×</span>
-                            </div>
-                        `).join('');
+                        data.popular.forEach((item, index) => {
+                            const row = document.createElement('div');
+                            row.className = 'popular-item';
+
+                            const rank = document.createElement('span');
+                            rank.className = 'rank';
+                            rank.textContent = '#' + String(index + 1);
+
+                            const info = document.createElement('div');
+                            info.className = 'info';
+
+                            const name = document.createElement('div');
+                            name.className = 'name';
+                            name.textContent = (typeof item?.landmark_name === 'string' && item.landmark_name.trim()) ? item.landmark_name.trim() : 'Unknown';
+
+                            const country = document.createElement('div');
+                            country.className = 'country';
+                            country.textContent = (typeof item?.country === 'string' && item.country.trim()) ? item.country.trim() : '';
+
+                            info.append(name, country);
+
+                            const count = document.createElement('span');
+                            count.className = 'count';
+                            count.textContent = safeNonNegativeInt(item && item.count) + '?';
+
+                            row.append(rank, info, count);
+                            popularGrid.appendChild(row);
+                        });
                     } else {
-                        popularGrid.innerHTML =
-                            '<div class="empty-state"><i class="fas fa-globe"></i><p>No popular landmarks yet.</p>' +
-                            '<a href="/" class="btn btn-primary">Analyze a photo</a></div>';
+                        const empty = document.createElement('div');
+                        empty.className = 'empty-state';
+                        const icon = document.createElement('i');
+                        icon.className = 'fas fa-globe';
+                        const p = document.createElement('p');
+                        p.textContent = 'No popular landmarks yet.';
+                        const link = document.createElement('a');
+                        link.href = '/';
+                        link.className = 'btn btn-primary';
+                        link.textContent = 'Analyze a photo';
+                        empty.append(icon, p, link);
+                        popularGrid.appendChild(empty);
                     }
                 }
             }
