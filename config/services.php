@@ -201,4 +201,15 @@ return [
         'api_key' => env('CLOUDINARY_API_KEY'),
         'api_secret' => env('CLOUDINARY_API_SECRET'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Supabase Auth (Google OAuth identity verification)
+    |--------------------------------------------------------------------------
+    */
+    'supabase' => [
+        'url' => rtrim((string) env('SUPABASE_URL', 'https://luqroqxbszqlhlbqdths.supabase.co'), '/'),
+        'publishable_key' => env('SUPABASE_PUBLISHABLE_KEY', ''),
+        'callback_path' => env('SUPABASE_AUTH_CALLBACK_PATH', '/auth/callback'),
+    ],
 ];

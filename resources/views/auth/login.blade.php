@@ -309,6 +309,16 @@
             </button>
         </form>
 
+        <div style="display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--text-muted);font-size:13px;">
+            <span style="flex:1;height:1px;background:var(--border);"></span>
+            <span>or</span>
+            <span style="flex:1;height:1px;background:var(--border);"></span>
+        </div>
+        <a href="/auth/google/redirect" class="btn" style="display:flex;align-items:center;justify-content:center;gap:10px;background:transparent;border:1px solid var(--border);color:var(--text);text-decoration:none;">
+            <i class="fab fa-google" aria-hidden="true"></i>
+            <span>Continue with Google</span>
+        </a>
+
         <div class="auth-footer">
             Don't have an account? <a href="/register">Create one</a>
         </div>

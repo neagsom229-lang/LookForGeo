@@ -3,6 +3,7 @@
 use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SupabaseAuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,6 +23,10 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 // Auth form submissions (Login/Register must be public)
 Route::post('/login', [AuthController::class, 'webLogin']);
 Route::post('/register', [AuthController::class, 'webRegister']);
+
+// Google OAuth (Supabase Auth identity -> Laravel session)
+Route::get('/auth/google/redirect', [SupabaseAuthController::class, 'redirectToGoogle'])->middleware('throttle:10,1')->name('auth.google.redirect');
+Route::get('/auth/callback', [SupabaseAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
 
 // Public API Docs (Perfect!)
 Route::view('/docs', 'docs');
