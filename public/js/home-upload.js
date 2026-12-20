@@ -1,5 +1,15 @@
 /* Page-level upload wrapper. Testable with Node; no Blade markup here. */
 (function (root) {
+  function isAllowedCloudinaryURL(value) {
+    if (typeof value !== 'string') return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com';
+    } catch (_) {
+      return false;
+    }
+  }
+
   function createUploadFetch(deps) {
     const d = deps || {};
     const helper = d.helper !== undefined
@@ -26,6 +36,6 @@
     };
   }
 
-  root.HomeUpload = Object.assign(root.HomeUpload || {}, { createUploadFetch });
-  if (typeof module !== 'undefined' && module.exports) module.exports = { createUploadFetch };
+  root.HomeUpload = Object.assign(root.HomeUpload || {}, { createUploadFetch, isAllowedCloudinaryURL });
+  if (typeof module !== 'undefined' && module.exports) module.exports = { createUploadFetch, isAllowedCloudinaryURL };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

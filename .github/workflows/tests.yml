@@ -7,6 +7,9 @@ on:
       - 'phase-*'
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   js:
     name: JS checks (node)
