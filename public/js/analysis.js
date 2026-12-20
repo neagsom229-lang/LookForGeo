@@ -397,6 +397,17 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             !(a === 0 && b === 0);
     }
 
+    // Trusted Cloudinary image URL (exact host, https only) to avoid substring-host bypass.
+    function isTrustedCloudinaryImageUrl(value) {
+        if (typeof value !== 'string' || value === '') return false;
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:' && url.hostname.toLowerCase() === 'res.cloudinary.com';
+        } catch (_) {
+            return false;
+        }
+    }
+
     function sleep(ms) {
         return new Promise(r => setTimeout(r, ms));
     }
@@ -1243,7 +1254,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 consecutiveErrors = 0;
 
                 if (data.image_url) {
-                    if (data.image_url.includes('res.cloudinary.com')) {
+                    if (isTrustedCloudinaryImageUrl(data.image_url)) {
                         uploadedImageURL = data.image_url;
                         sessionStorage.setItem('uploadedImage', uploadedImageURL);
                     }
