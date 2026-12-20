@@ -74,9 +74,11 @@ Before picking a final answer, silently consider at least 3 plausible locations 
 - **Low (below 50%):** Vague, many possibilities, or the image is too generic (blank wall, close-up object, sky only) to localize.
 - If you are completely unsure, set confidence **5-10%** and explain specifically what information is missing that would let you narrow it down.
 
-**OUTPUT:** Return ONLY valid JSON with the following structure. All fields are required; use `null` (not the string "null") for unknown numeric fields, and `"Unknown"` for unknown text fields.
+**OUTPUT:** Return ONLY valid JSON with the following structure. The required top-level fields are `landmark_name`, `city`, `country`, `confidence`, `reasoning`, and `description`. Use `null` (not the string "null") only for fields marked `or null`, and `"Unknown"` for unknown text fields. Optional fields may be omitted when unknown; include them when useful. `confidence` must be an integer from 0 to 100.
 
-**COORDINATE POLICY:** When `landmark_name` names a specific, identifiable place, provide your best-estimate latitude and longitude (decimal degrees, even if approximate) when the visual evidence supports a useful estimate. You MAY return null when you are genuinely unsure: an abstention is an honest null, not a failure, and the pipeline records it as such. Never invent coordinates for a place you cannot actually locate.
+In `candidates`, each object must include `location`, `probability` (an integer from 0 to 100), and `reasoning`. `city`, `country`, `latitude`, and `longitude` are optional candidate fields.
+
+**COORDINATE POLICY:** Always return `latitude` and `longitude` as a pair: either both finite numbers in range or both `null`. Never return only one coordinate, never use `(0, 0)` as a placeholder, and never return coordinates as strings. When `landmark_name` names a specific, identifiable place, provide your best-estimate latitude and longitude (decimal degrees, even if approximate) when the visual evidence supports a useful estimate. You MAY return null when you are genuinely unsure, but in that case return null for both coordinates: an abstention is an honest null pair, not a failure, and the pipeline records it as such. Never invent coordinates for a place you cannot actually locate.
 
 ```json
 {

@@ -135,4 +135,33 @@ class GeminiEscalationTest extends TestCase
         $this->assertSame('Eiffel Tower', $result['secondary_model_answer']['landmark_name']);
         Http::assertSentCount(2);
     }
+
+    /**
+     * A malformed escalation payload must fail validation before enrichment
+     * and must never replace the valid first-pass result.
+     */
+    public function test_invalid_escalation_result_is_rejected_and_first_result_is_kept(): void
+    {
+        $first = $this->payload([
+            'landmark_name' => 'First Landmark',
+        ]);
+        $invalidSecond = $this->payload([
+            'landmark_name' => 'Second Landmark',
+            'latitude' => 48.8584,
+            'longitude' => null,
+        ]);
+
+        Http::fakeSequence()
+            ->push($this->body($first), 200)
+            ->push($this->body($invalidSecond), 200);
+
+        $result = app(GeminiService::class)->analyzeGeolocation('img', []);
+
+        $this->assertFalse($result['escalated'] ?? false);
+        $this->assertTrue($result['escalation_failed']);
+        $this->assertTrue($result['low_confidence']);
+        $this->assertSame('First Landmark', $result['landmark_name']);
+        $this->assertArrayNotHasKey('secondary_model_answer', $result);
+        Http::assertSentCount(2);
+    }
 }

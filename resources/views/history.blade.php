@@ -9,8 +9,9 @@
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app-ui.css') }}">
 
     <style>
     * {
@@ -20,25 +21,25 @@
     }
 
     :root {
-        --bg: #0a0a0f;
-        --bg-card: #12121a;
-        --bg-input: #1a1a28;
-        --border: rgba(255, 255, 255, 0.06);
-        --border-light: rgba(255, 255, 255, 0.1);
-        --text: #ffffff;
-        --text-secondary: #9ca3af;
-        --text-muted: #6b7280;
-        --accent: #8b5cf6;
-        --accent-soft: rgba(139, 92, 246, 0.12);
-        --success: #34d399;
-        --danger: #f87171;
-        --warning: #fbbf24;
+        --bg: #0a0d12;
+        --bg-card: #10141b;
+        --bg-input: #151a22;
+        --border: rgba(233, 238, 245, 0.08);
+        --border-light: rgba(233, 238, 245, 0.16);
+        --text: #edf1f6;
+        --text-secondary: #93a0af;
+        --text-muted: #5c6672;
+        --accent: #c98a46;
+        --accent-soft: rgba(201, 138, 70, 0.14);
+        --success: #5fae82;
+        --danger: #d1685a;
+        --warning: #d1a955;
         --radius: 12px;
         --radius-lg: 20px;
     }
 
     body {
-        font-family: 'Inter', sans-serif;
+        font-family: var(--font-body, 'Inter', sans-serif);
         background: var(--bg);
         color: var(--text);
         min-height: 100vh;
@@ -77,7 +78,7 @@
         gap: 10px;
         font-size: 20px;
         font-weight: 800;
-        font-family: 'Space Grotesk', sans-serif;
+        font-family: var(--font-display, 'Space Grotesk', sans-serif);
         text-decoration: none;
         color: var(--text);
         transition: transform 0.3s ease;
@@ -91,7 +92,7 @@
         width: 32px;
         height: 32px;
         border-radius: 8px;
-        background: linear-gradient(135deg, var(--accent), #6d28d9);
+        background: linear-gradient(155deg, var(--accent), #a86a2e);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -132,14 +133,14 @@
     }
 
     .btn-primary {
-        background: linear-gradient(135deg, var(--accent), #6d28d9);
+        background: linear-gradient(155deg, var(--accent), #a86a2e);
         color: #fff;
-        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+        box-shadow: 0 4px 16px rgba(201, 138, 70, 0.25);
     }
 
     .btn-primary:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 30px rgba(139, 92, 246, 0.5);
+        box-shadow: 0 8px 30px rgba(201, 138, 70, 0.35);
     }
 
     /* ===== CONTAINER ===== */
@@ -224,7 +225,7 @@
     .filter-btn.active {
         background: var(--accent);
         color: #fff;
-        box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        box-shadow: 0 4px 12px rgba(201, 138, 70, 0.25);
     }
 
     /* ===== GRID ===== */
@@ -359,18 +360,18 @@
     }
 
     .status-badge.completed {
-        background: rgba(52, 211, 153, 0.2);
+        background: rgba(95, 174, 130, 0.16);
         color: var(--success);
     }
 
     .status-badge.processing {
-        background: rgba(251, 191, 36, 0.2);
+        background: rgba(209, 169, 85, 0.16);
         color: var(--warning);
         animation: pulseBadge 1.5s ease-in-out infinite;
     }
 
     .status-badge.failed {
-        background: rgba(248, 113, 113, 0.2);
+        background: rgba(209, 104, 90, 0.16);
         color: var(--danger);
     }
 
@@ -512,7 +513,7 @@
         background: var(--accent);
         color: #fff;
         border-color: var(--accent);
-        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+        box-shadow: 0 4px 16px rgba(201, 138, 70, 0.25);
     }
 
     .pagination .page-item.disabled {
@@ -582,19 +583,20 @@
 </head>
 
 <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
 
-    <nav class="navbar">
-        <a href="/" class="logo">
-            <span class="icon">T</span>
+    <nav class="navbar app-nav">
+        <a href="/" class="logo app-brand">
+            <span class="icon brand-mark">T</span>
             TraceGeo
         </a>
-        <div class="nav-actions">
-            <a href="/" class="btn btn-ghost"><i class="fas fa-home"></i> Home</a>
-            <a href="/analysis" class="btn btn-primary"><i class="fas fa-plus"></i> New Analysis</a>
+        <div class="nav-actions app-nav-links">
+            <a href="/" class="btn btn-ghost app-btn app-btn-ghost"><i class="fas fa-home" aria-hidden="true"></i> Home</a>
+            <a href="/analysis" class="btn btn-primary app-btn app-btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> New Analysis</a>
         </div>
     </nav>
 
-    <div class="container">
+    <div class="container app-container" id="main-content">
         <div class="header">
             <div>
                 <h1>📊 Analysis History</h1>
@@ -633,10 +635,10 @@
             <a href="/analysis" class="card" data-status="{{ $status }}" data-id="{{ $id }}">
                 <div class="thumb">
                     @if($imageUrl)
-                    <img src="{{ $imageUrl }}" alt="{{ $landmark }}" loading="lazy"
-                        onerror="this.parentElement.innerHTML='<i class=\'fas fa-image\'></i>';">
+                    <img src="{{ $imageUrl }}" alt="{{ $landmark }}" loading="lazy" class="history-thumb">
+                    <i class="fas fa-image" style="display:none;" aria-hidden="true"></i>
                     @else
-                    <i class="fas fa-image"></i>
+                    <i class="fas fa-image" aria-hidden="true"></i>
                     @endif
                     <span class="status-badge {{ $status }}">
                         @if($status === 'completed') ✅ Completed
@@ -660,8 +662,8 @@
                         @endif
                     </div>
                     <div class="meta">
-                        <span class="conf @if($confidence < 40) low @elseif($confidence < 70) medium @endif">
-                            {{ $confidence }}%
+                        <span class="conf @if($confidence < 40) low @elseif($confidence < 70) medium @endif" title="Heuristic evidence score">
+                            Score {{ $confidence }}%
                         </span>
                         <span class="time">
                             <i class="far fa-clock"></i>
@@ -680,11 +682,11 @@
                 </div>
             </a>
             @empty
-            <div class="empty">
-                <i class="fas fa-inbox"></i>
-                <p>No analyses found yet.<br>Upload your first photo to get started!</p>
-                <a href="/" class="btn btn-primary" style="margin-top:16px;display:inline-block;">
-                    <i class="fas fa-plus"></i> Start Analysis
+            <div class="empty empty-state">
+                <i class="fas fa-images" aria-hidden="true"></i>
+                <p><strong>No analyses yet.</strong><br>Upload a photo to generate a location hypothesis and evidence summary.</p>
+                <a href="/" class="btn btn-primary app-btn app-btn-primary">
+                    <i class="fas fa-plus" aria-hidden="true"></i> Start Analysis
                 </a>
             </div>
             @endforelse
@@ -755,6 +757,15 @@
     console.log('⌨️  Press Ctrl+N to start a new analysis');
     </script>
 
+<script>
+document.querySelectorAll('img.history-thumb').forEach(function(img){
+  img.addEventListener('error', function(){
+    img.style.display='none';
+    var f = img.nextElementSibling;
+    if (f) f.style.display='flex';
+  }, { once: true });
+});
+</script>
 </body>
 
 </html>

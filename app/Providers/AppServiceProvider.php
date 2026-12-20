@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Logging\FatalErrorHandler;
 use App\Logging\SecretLogProcessor;
 use App\Services\GeocodingService;
-use App\Services\LandmarkRecognitionService;
 use App\Support\LocalDatabaseGuard;
 use App\Support\RequestContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -25,7 +24,6 @@ class AppServiceProvider extends ServiceProvider
         config(['app.started_at' => now()->toIso8601String()]);
 
         $this->app->singleton(GeocodingService::class);
-        $this->app->singleton(LandmarkRecognitionService::class);
         $this->app->singleton(RequestContext::class);
     }
 

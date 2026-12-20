@@ -592,55 +592,6 @@ class GeminiClient
      * SEND A SINGLE REQUEST TO GEMINI (no retry logic — that lives in the caller)
      */
     /**
-     * The one full response schema: every field with a consumer is
-     * requested, including coordinates and candidate probabilities.
-     */
-    private function analysisResponseSchema(): array
-    {
-        $base = [
-            'type' => 'OBJECT',
-            'properties' => [
-                'landmark_name' => ['type' => 'STRING'],
-                'city' => ['type' => 'STRING'],
-                'country' => ['type' => 'STRING'],
-                'region' => ['type' => 'STRING'],
-                'latitude' => ['type' => 'NUMBER', 'nullable' => true],
-                'longitude' => ['type' => 'NUMBER', 'nullable' => true],
-                'confidence' => ['type' => 'INTEGER'],
-                'reasoning' => ['type' => 'STRING'],
-                'negative_evidence' => ['type' => 'STRING'],
-                'vantage_point' => ['type' => 'STRING', 'enum' => ['ground', 'elevated', 'aerial', 'satellite', 'indoor']],
-                'visual_clues' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
-                'tags' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
-                'description' => ['type' => 'STRING'],
-                'type' => ['type' => 'STRING'],
-                'nearby_landmarks' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
-                'wikipedia_url' => ['type' => 'STRING', 'nullable' => true],
-                'nearest_airport' => ['type' => 'STRING', 'nullable' => true],
-                'candidates' => [
-                    'type' => 'ARRAY',
-                    'items' => [
-                        'type' => 'OBJECT',
-                        'properties' => [
-                            'location' => ['type' => 'STRING'],
-                            'city' => ['type' => 'STRING'],
-                            'country' => ['type' => 'STRING'],
-                            'latitude' => ['type' => 'NUMBER', 'nullable' => true],
-                            'longitude' => ['type' => 'NUMBER', 'nullable' => true],
-                            'probability' => ['type' => 'INTEGER'],
-                            'reasoning' => ['type' => 'STRING'],
-                        ],
-                        'required' => ['location', 'probability', 'reasoning'],
-                    ],
-                ],
-            ],
-            'required' => ['landmark_name', 'city', 'country', 'confidence', 'reasoning', 'description'],
-        ];
-
-        return $base;
-    }
-
-    /**
      * Optional OpenAI-compatible vision fallback. Used only when configured and
      * Gemini attempts failed. Returns a parsed result array or null.
      */
@@ -716,7 +667,7 @@ class GeminiClient
                     continue;
                 }
 
-                $result = $this->cleanArray($parsed);
+                $result = $this->cleanArray(GeminiResultSchema::sanitizeModelResult($parsed));
                 $result['winner'] = $model;
                 $result['fallback_provider'] = 'openai_compatible';
 
@@ -773,7 +724,7 @@ class GeminiClient
                 // is schema-conformant. Strict validation happens after
                 // decoding (see GeminiResultValidator).
                 'responseMimeType' => 'application/json',
-                'responseSchema' => $this->analysisResponseSchema(),
+                'responseSchema' => GeminiResultSchema::geminiResponseSchema(),
             ]),
         ];
 
@@ -864,7 +815,7 @@ class GeminiClient
                 );
             }
 
-            $result = $this->cleanArray($parsed);
+            $result = $this->cleanArray(GeminiResultSchema::sanitizeModelResult($parsed));
             $result['prompt_tokens'] = (int) ($usage['promptTokenCount'] ?? 0);
             $result['output_tokens'] = (int) ($usage['candidatesTokenCount'] ?? 0);
             $result['thought_tokens'] = (int) ($usage['thoughtsTokenCount'] ?? 0);
