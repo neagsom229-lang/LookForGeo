@@ -10,14 +10,12 @@ use App\Services\AnalysisCostGuard;
 use App\Services\Gemini\GeminiCircuitBreaker;
 use App\Services\Gemini\GeminiFailureClassifier;
 use App\Services\Gemini\SecretSanitizer;
+use App\Services\RemoteFetch\RemoteFetchException;
+use App\Services\RemoteFetch\SafeRemoteImageFetcher;
 use Cloudinary\Cloudinary;
-use GuzzleHttp\Psr7\Uri;
-use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -533,9 +531,9 @@ class AnalysisController extends Controller
     }
 
     /**
-     * 🖼️ Fetch image from URL
+     * Fetch image from a remote URL through SSRF-safe transport.
      */
-    public function fetchImage(Request $request)
+    public function fetchImage(Request $request, SafeRemoteImageFetcher $fetcher)
     {
         if (! auth()->check()) {
             return response()->json([
@@ -547,63 +545,21 @@ class AnalysisController extends Controller
         $request->validate(['url' => 'required|url']);
 
         try {
-            // ⚠️ SSRF guard: resolve the host and block private/reserved IPs (fail closed)
-            $url = $request->input('url');
-            if ($this->isPrivateHost($url)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'That URL points to a private/internal address and cannot be fetched.',
-                ], 400);
-            }
-
-            // Wikimedia + most CDNs require a real User-Agent, or they return 403.
-            // Redirects are followed manually so every hop is validated
-            // BEFORE a request is made (following a redirect to an internal
-            // address must never issue that request at all).
-            $response = $this->fetchImageSafely($url);
-            if ($response === null) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'That URL points to a private/internal address and cannot be fetched.',
-                ], 400);
-            }
-
-            if (! $response->successful()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Could not fetch image from URL: HTTP '.$response->status(),
-                ], 400);
-            }
-
-            $content = $response->body();
-            $contentType = (string) $response->header('Content-Type');
-
-            if (! str_starts_with($contentType, 'image/')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'URL does not point to an image. Content-Type: '.$contentType,
-                ], 400);
-            }
-
-            $extension = match ($contentType) {
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/gif' => 'gif',
-                'image/webp' => 'webp',
-                default => 'jpg'
-            };
-
-            $filename = 'url_'.time().'.'.$extension;
+            $result = $fetcher->fetch((string) $request->input('url'));
 
             return response()->json([
                 'success' => true,
-                'image_data' => base64_encode($content),
-                'mime_type' => $contentType,
-                'filename' => $filename,
+                'image_data' => base64_encode($result->bytes),
+                'mime_type' => $result->mimeType,
+                'filename' => 'url_'.time().'.'.$result->extension,
             ]);
-
-        } catch (\Exception $e) {
-            Log::error('URL fetch error: '.$e->getMessage());
+        } catch (RemoteFetchException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->publicMessage,
+            ], $e->status);
+        } catch (\Throwable $e) {
+            Log::warning('URL fetch error: '.SecretSanitizer::redact($e->getMessage()));
 
             return response()->json([
                 'success' => false,
@@ -625,69 +581,6 @@ class AnalysisController extends Controller
         return ! empty(config('services.cloudinary.cloud_name'))
             && ! empty(config('services.cloudinary.api_key'))
             && ! empty(config('services.cloudinary.api_secret'));
-    }
-
-    /**
-     * SSRF guard: resolve the host and fail closed when it points to a
-     * private/reserved IP (IPv4 or IPv6) or cannot be resolved.
-     */
-    private function isPrivateHost(string $url): bool
-    {
-        $parts = parse_url($url);
-        $host = (string) ($parts['host'] ?? '');
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-
-        // Only HTTP(S) is ever fetched: no file://, gopher://, etc.
-        if ($host === '' || ! in_array($scheme, ['http', 'https'], true)) {
-            return true;
-        }
-
-        $ip = gethostbyname($host);
-        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            return true; // unresolvable -> fail closed
-        }
-
-        // FILTER_FLAG_NO_* covers RFC1918/loopback/link-local/multicast but
-        // not CGNAT (100.64.0.0/10), which is used by cloud metadata proxies.
-        $octets = array_map('intval', explode('.', $ip));
-        if (count($octets) === 4 && $octets[0] === 100 && $octets[1] >= 64 && $octets[1] <= 127) {
-            return true;
-        }
-
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
-    }
-
-    /**
-     * Follow redirects manually, validating each hop before requesting it.
-     *
-     * @return Response|null null when any hop is unsafe
-     */
-    private function fetchImageSafely(string $url, int $maxRedirects = 5)
-    {
-        for ($hop = 0; $hop <= $maxRedirects; $hop++) {
-            if ($this->isPrivateHost($url)) {
-                return null;
-            }
-
-            $response = Http::timeout(30)
-                ->withHeaders([
-                    'User-Agent' => 'TraceGeo/1.0 (https://lookforgeo.onrender.com)',
-                    'Accept' => 'image/*,*/*;q=0.8',
-                    'Referer' => 'https://lookforgeo.onrender.com/',
-                ])
-                ->withOptions(['allow_redirects' => false])
-                ->get($url);
-
-            $location = $response->header('Location');
-            if (! $response->redirect() || ! is_string($location) || $location === '') {
-                return $response;
-            }
-
-            $current = new Uri($url);
-            $url = (string) UriResolver::resolve($current, new Uri($location));
-        }
-
-        return null; // too many redirects
     }
 
     /**

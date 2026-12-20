@@ -21,8 +21,8 @@ Route::get('/health/live', fn () => response()->json(['status' => 'ok']));
 // Mobile / 3rd-party clients use the stateless token flow below.
 // ============================================================
 // API (stateless) login/register/verify for mobile & 3rd-party clients
-Route::post('/register', [AuthController::class, 'apiRegister']);
-Route::post('/login', [AuthController::class, 'apiLogin']); // ✅ public
+Route::post('/register', [AuthController::class, 'apiRegister'])->middleware('throttle:register');
+Route::post('/login', [AuthController::class, 'apiLogin'])->middleware('throttle:login');
 Route::get('/verify/{token}', [AuthController::class, 'verifyEmail']);
 
 // ============================================================

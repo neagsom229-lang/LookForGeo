@@ -17,12 +17,9 @@ class ForceHsts
     {
         $response = $next($request);
 
-        // Behind Render's TLS-terminating proxy the request itself may not
-        // report secure(), so honor the forwarded proto header too.
-        $isHttps = $request->secure()
-            || strtolower((string) $request->header('X-Forwarded-Proto')) === 'https';
-
-        if (config('app.env') === 'production' && $isHttps) {
+        // Trust is handled by Laravel's trusted-proxy middleware. Only emit HSTS
+        // when the request is considered secure by the framework.
+        if (config('app.env') === 'production' && $request->isSecure()) {
             $response->headers->set(
                 'Strict-Transport-Security',
                 'max-age=31536000; includeSubDomains'

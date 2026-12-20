@@ -12,13 +12,22 @@ class ForceCsp
 
         $appOrigin = $this->appOrigin();
 
+        $connectSrc = "'self'".($appOrigin ? ' '.$appOrigin : '').' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org';
+        $imgSrc = "'self' data: blob: https://res.cloudinary.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://maps.gstatic.com https://*.ggpht.com";
+
         $response->headers->set(
             'Content-Security-Policy',
-            "script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net 'unsafe-inline'; "
+            "default-src 'self'; "
+            ."script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net 'unsafe-inline'; "
             ."style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://unpkg.com; "
-            ."font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; "
-            ."connect-src 'self'".($appOrigin ? ' '.$appOrigin : '').' https://unpkg.com; '
-            .'img-src * data:;'
+            ."font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; "
+            ."connect-src {$connectSrc}; "
+            ."img-src {$imgSrc}; "
+            ."frame-src 'self' https://www.google.com https://maps.google.com https://www.google.com/maps; "
+            ."object-src 'none'; "
+            ."base-uri 'self'; "
+            ."form-action 'self'; "
+            ."frame-ancestors 'self'"
         );
 
         return $response;

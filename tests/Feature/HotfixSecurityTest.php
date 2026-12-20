@@ -4,8 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\GeoAnalysis;
 use App\Models\User;
+use App\Services\RemoteFetch\BoundedResponseReader;
+use App\Services\RemoteFetch\DnsResolverInterface;
+use App\Services\RemoteFetch\IpAddressPolicy;
+use App\Services\RemoteFetch\RemoteImageInspector;
+use App\Services\RemoteFetch\RemoteImageUrlValidator;
+use App\Services\RemoteFetch\SafeRemoteImageFetcher;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -119,9 +128,25 @@ class HotfixSecurityTest extends TestCase
 
     public function test_fetch_image_still_allows_public_hosts(): void
     {
-        Http::fake([
-            'http://93.184.216.34/*' => Http::response('image-bytes', 200, ['Content-Type' => 'image/jpeg']),
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+        $mock = new MockHandler([
+            new Response(200, ['Content-Type' => 'image/png', 'Content-Length' => (string) strlen($png)], $png),
         ]);
+        $stack = HandlerStack::create($mock);
+        $this->app->instance(SafeRemoteImageFetcher::class, new SafeRemoteImageFetcher(
+            new class implements DnsResolverInterface
+            {
+                public function resolve(string $host): array
+                {
+                    return ['a' => ['93.184.216.34'], 'aaaa' => [], 'a_error' => false, 'aaaa_error' => false];
+                }
+            },
+            new IpAddressPolicy,
+            new RemoteImageUrlValidator,
+            new BoundedResponseReader,
+            new RemoteImageInspector,
+            fn (array $options) => new Client(array_merge($options, ['handler' => $stack])),
+        ));
 
         $user = User::factory()->create();
         $this->actingAs($user, 'web');
