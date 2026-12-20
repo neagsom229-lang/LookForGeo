@@ -1225,7 +1225,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 consecutiveErrors = 0;
 
                 if (data.image_url) {
-                    if (data.image_url.includes('res.cloudinary.com')) {
+                    if (window.HomeUpload?.isAllowedCloudinaryURL(data.image_url)) {
                         uploadedImageURL = data.image_url;
                         sessionStorage.setItem('uploadedImage', uploadedImageURL);
                     }

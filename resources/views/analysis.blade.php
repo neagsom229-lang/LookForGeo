@@ -190,6 +190,7 @@
     <script src="{{ asset('js/confidence-heading.js') }}"></script>
     <script src="{{ asset('js/location-precision.js') }}"></script>
     <script src="{{ asset('js/street-view-fallback.js') }}"></script>
+    <script src="{{ asset('js/home-upload.js') }}"></script>
     <script src="{{ asset('js/analysis.js') }}"></script>
     <script>
     if ('serviceWorker' in navigator) {

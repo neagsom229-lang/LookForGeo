@@ -6,6 +6,9 @@ on:
       - 'phase-*'
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   gitleaks:
     runs-on: ubuntu-latest

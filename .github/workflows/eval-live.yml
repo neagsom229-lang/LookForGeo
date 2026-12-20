@@ -11,6 +11,9 @@ on:
         required: false
         default: '10'
 
+permissions:
+  contents: read
+
 jobs:
   live-eval:
     name: Live Gemini quality eval

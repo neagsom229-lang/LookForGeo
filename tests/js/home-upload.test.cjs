@@ -1,8 +1,25 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../../public/js/csrf-retry.js');
-const { createUploadFetch } = require('../../public/js/home-upload.js');
+const { createUploadFetch, isAllowedCloudinaryURL } = require('../../public/js/home-upload.js');
 const csrfRetry = require('../../public/js/csrf-retry.js');
+
+test('Cloudinary URL validation accepts only the exact HTTPS host', () => {
+  assert.equal(
+    isAllowedCloudinaryURL('https://res.cloudinary.com/demo/image/upload/photo.jpg'),
+    true
+  );
+  assert.equal(
+    isAllowedCloudinaryURL('https://evil.example/res.cloudinary.com/photo.jpg'),
+    false
+  );
+  assert.equal(
+    isAllowedCloudinaryURL('https://res.cloudinary.com.evil.example/photo.jpg'),
+    false
+  );
+  assert.equal(isAllowedCloudinaryURL('http://res.cloudinary.com/photo.jpg'), false);
+  assert.equal(isAllowedCloudinaryURL('not a URL'), false);
+});
 
 test('uploadFetch delegates to namespaced helper (419 then retry)', async () => {
   let calls = 0;
