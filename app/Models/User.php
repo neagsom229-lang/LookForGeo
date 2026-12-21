@@ -44,6 +44,7 @@ class User extends Authenticatable
         if ($value === null) {
             return true;
         }
+
         return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? ($value === 1 || $value === '1');
     }
 }

@@ -42,11 +42,11 @@ class ExportReportTrustTest extends TestCase
         $js = (string) file_get_contents(base_path('public/js/analysis.js'));
 
         // Primary path: analysis.js delegates to the pure sanitizer module.
-        $this->assertStringContainsString("window.ReportSanitizer", $js);
-        $this->assertStringContainsString("buildReportText(data, lat, lng", $js);
-        $this->assertStringContainsString("_rs.sanitizeConfidence(rawConfidence)", $js);
-        $this->assertStringContainsString("_rs.sanitizeReasoning(safeData.reasoning, 4000)", $js);
-        $this->assertStringContainsString("_rs.sanitizeTags(safeData.tags, 20, 60)", $js);
+        $this->assertStringContainsString('window.ReportSanitizer', $js);
+        $this->assertStringContainsString('buildReportText(data, lat, lng', $js);
+        $this->assertStringContainsString('_rs.sanitizeConfidence(rawConfidence)', $js);
+        $this->assertStringContainsString('_rs.sanitizeReasoning(safeData.reasoning, 4000)', $js);
+        $this->assertStringContainsString('_rs.sanitizeTags(safeData.tags, 20, 60)', $js);
 
         // Fallback/field sanitization still present.
         $this->assertStringContainsString('function sanitizeReportField(value, maxLen, fallback)', $js);
@@ -71,9 +71,9 @@ class ExportReportTrustTest extends TestCase
     {
         $blade = (string) file_get_contents(resource_path('views/analysis.blade.php'));
 
-        $sanitizerPos = strpos($blade, "js/report-sanitizer.js");
-        $watchPos = strpos($blade, "js/watch-lifecycle.js");
-        $analysisPos = strpos($blade, "js/analysis.js");
+        $sanitizerPos = strpos($blade, 'js/report-sanitizer.js');
+        $watchPos = strpos($blade, 'js/watch-lifecycle.js');
+        $analysisPos = strpos($blade, 'js/analysis.js');
 
         $this->assertNotFalse($sanitizerPos, 'report-sanitizer.js must be loaded');
         $this->assertNotFalse($watchPos, 'watch-lifecycle.js must be loaded');

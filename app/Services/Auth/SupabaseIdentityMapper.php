@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -10,7 +11,7 @@ use Illuminate\Support\Str;
 class SupabaseIdentityMapper
 {
     /**
-     * @param array{id:string,email:string,provider:string,email_confirmed_at?:string} $identity
+     * @param  array{id:string,email:string,provider:string,email_confirmed_at?:string}  $identity
      * @return array{ok:bool,user?:User,error?:string,code?:int}
      */
     public function resolveForLogin(array $identity): array
@@ -46,6 +47,7 @@ class SupabaseIdentityMapper
                 }
 
                 $name = $this->deriveName($email);
+
                 return User::create([
                     'name' => $name,
                     'email' => $email,
@@ -56,7 +58,7 @@ class SupabaseIdentityMapper
                     'email_verified_at' => now(),
                 ]);
             });
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             // Unique constraint race: re-query by authoritative mapping key.
             $mapped = User::where('supabase_user_id', $supabaseId)->first();
             if ($mapped) {
@@ -73,7 +75,7 @@ class SupabaseIdentityMapper
             throw $e;
         }
 
-        if (is_array($user) && ($user['__conflict'] ?? null) === 'email') {
+        if (is_array($user)) {
             return [
                 'ok' => false,
                 'code' => 409,
@@ -85,7 +87,7 @@ class SupabaseIdentityMapper
     }
 
     /**
-     * @param array{id:string,email:string,provider:string,email_confirmed_at?:string} $identity
+     * @param  array{id:string,email:string,provider:string,email_confirmed_at?:string}  $identity
      * @return array{ok:bool,user?:User,error?:string,code?:int}
      */
     public function linkToAuthenticatedUser(User $user, array $identity): array
@@ -97,7 +99,7 @@ class SupabaseIdentityMapper
             return ['ok' => false, 'code' => 409, 'error' => 'This Google account is already linked to another account.'];
         }
 
-        if (!empty($user->supabase_user_id) && $user->supabase_user_id !== $supabaseId) {
+        if (! empty($user->supabase_user_id) && $user->supabase_user_id !== $supabaseId) {
             return ['ok' => false, 'code' => 409, 'error' => 'This account is already linked to a different Google account.'];
         }
 
@@ -117,6 +119,7 @@ class SupabaseIdentityMapper
         $local = strstr($email, '@', true);
         $name = trim((string) preg_replace('/[^a-zA-Z0-9._ -]+/', ' ', (string) $local));
         $name = $name !== '' ? $name : 'Google User';
+
         return mb_substr($name, 0, 255);
     }
 }
