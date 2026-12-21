@@ -1,108 +1,345 @@
 <div align="center">
 
-# 🌍 TraceGeo — AI-Powered Image Geolocation
+<img src="docs/assets/banner.svg" alt="TraceGeo banner" width="100%">
 
-**Upload a photo. Get the landmark, city, country, and coordinates — powered by Google Gemini.**
+<br>
 
-[![Laravel Version](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP Version](https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
-[![Gemini API](https://img.shields.io/badge/Google%20Gemini-Flash-8E75B2?style=for-the-badge&logo=google&logoColor=white)](https://aistudio.google.com/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
+<img src="https://img.shields.io/badge/Laravel%2012-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12">
+<img src="https://img.shields.io/badge/PHP%208.2+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.2+">
+<img src="https://img.shields.io/badge/Google%20Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini">
+<img src="https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase">
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL">
+<img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite">
+<img src="https://img.shields.io/badge/Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white" alt="Leaflet">
+<img src="https://img.shields.io/badge/OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white" alt="OpenStreetMap">
+<img src="https://img.shields.io/badge/Cloudinary-3448C5?style=for-the-badge&logo=cloudinary&logoColor=white" alt="Cloudinary">
+<img src="https://img.shields.io/badge/JavaScript-B59F00?style=for-the-badge&logo=javascript&logoColor=white" alt="JavaScript">
+
+<br><br>
+
+<a href="https://lookforgeo.onrender.com"><img src="https://img.shields.io/badge/Live%20Demo-Open%20TraceGeo-0b1020?style=for-the-badge&logo=render&logoColor=white" alt="Live demo"></a>
+<a href="https://github.com/neagsom229-lang/LookForGeo/issues"><img src="https://img.shields.io/badge/Report%20an%20Issue-d73a4a?style=for-the-badge&logo=github&logoColor=white" alt="Report an Issue"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License"></a>
+
+<br><br>
+
+<a href="#overview"><b>Overview</b></a> &nbsp;•&nbsp; <a href="#features"><b>Features</b></a> &nbsp;•&nbsp; <a href="#architecture"><b>Architecture</b></a> &nbsp;•&nbsp; <a href="#analysis-workflow"><b>Workflow</b></a> &nbsp;•&nbsp; <a href="#getting-started"><b>Get Started</b></a> &nbsp;•&nbsp; <a href="#api-reference"><b>API</b></a> &nbsp;•&nbsp; <a href="#security"><b>Security</b></a> &nbsp;•&nbsp; <a href="#deployment"><b>Deploy</b></a>
 
 </div>
 
 ---
 
-## 📌 Overview
+<details>
+<summary><b>Full table of contents</b></summary>
 
-**TraceGeo** is an open-source OSINT (Open Source Intelligence) investigation tool designed to identify the exact geographic origin of photos. By analyzing visual features, matching patterns against known landmarks, and cross-referencing contextual indicators, TraceGeo returns precise coordinates, confidence estimates, interactive maps, and shareable dossier reports.
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Analysis Workflow](#analysis-workflow)
+- [Authentication](#authentication)
+- [Technology Stack](#technology-stack)
+- [Getting Started](#getting-started)
+- [Configuration](#configuration)
+- [API Reference](#api-reference)
+- [Security](#security)
+- [Project Structure](#project-structure)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Limitations and Responsible Use](#limitations-and-responsible-use)
+- [Contributing](#contributing)
+- [License](#license)
+
+</details>
 
 ---
 
-## ✨ Key Features
+## Overview
 
-- **🧠 Multi-Tier AI Geolocation** — Leverages `gemini-3.5-flash-lite` (with `gemini-3.1-flash-lite` fallback) to parse subtle geographic, architectural, and ecological indicators.
-- **📂 Flexible Input Methods** — Upload local image files directly or paste remote image URLs (Wikimedia, Wikipedia, Imgur, etc.).
-- **⚡ Real-Time Pipeline Progress** — Live visual breakdown as the pipeline traverses stages: `Features` → `Reasoning` → `Locate`.
-- **🗺️ Interactive Mapping Engine** — Integrated Leaflet.js with Esri World Imagery and OpenStreetMap overlays (zero paid API keys required).
-- **🔎 Transparent OSINT Reasoning** — Inspect the specific visual context and chain of thought used to infer coordinates.
-- **🌐 3D Globe & Street View Links** — Direct external links to inspect identified coordinates via ground-level views and 3D globe models.
-- **📑 OSINT Dossier Export** — Generate structured, shareable reports detailing confidence metrics and evidentiary breakdowns.
-- **🔒 Session-Based Authentication** — Secure account handling powered by Laravel Sanctum.
+**TraceGeo** is built with Laravel and Google Gemini. It analyzes visual clues such as architecture, landscapes, road markings, signs and landmarks to suggest where an image may have been taken.
 
----
+Results are presented with confidence indicators and supporting observations, so users can review and verify them.
 
-## 🏗️ Tech Stack
+> [!IMPORTANT]
+> Geolocation results are estimates, not proof of an image's origin. Verify coordinates independently before relying on them.
 
-| Layer | Technology |
+**Typical uses:** OSINT research, landmark investigation, travel research, education, and architectural or environmental observation.
+
+## Features
+
+<table>
+<tr>
+<td width="33%" align="center" valign="top">
+<h3>🧠<br>AI Geolocation</h3>
+<p>Gemini suggests landmarks, cities, countries and coordinates.</p>
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🖼️<br>Flexible Input</h3>
+<p>Upload a file or paste an image URL, fetched with SSRF protection.</p>
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🗺️<br>Interactive Maps</h3>
+<p>Leaflet with OpenStreetMap and Esri imagery.</p>
+</td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top">
+<h3>📊<br>Evidence Reports</h3>
+<p>Observations, confidence indicators and shareable dossiers.</p>
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🔐<br>Secure Sign-In</h3>
+<p>Email and password, or Google through Supabase.</p>
+</td>
+<td width="33%" align="center" valign="top">
+<h3>⚡<br>Background Processing</h3>
+<p>Queued analysis with a fallback model and a PWA front end.</p>
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>All features in detail</b></summary>
+
+| Feature | Description |
 |---|---|
-| **Framework** | [Laravel 12](https://laravel.com) |
-| **Language** | PHP 8.2+ |
-| **Frontend** | Blade + static assets (`public/css`, `public/js`), Font Awesome 6 |
-| **Database** | PostgreSQL (Production) / SQLite (Local development) |
-| **Cache & Queue** | Database driver (`CACHE_STORE=database`, `QUEUE_CONNECTION=database`) |
-| **Mapping Engine** | Leaflet.js + Esri World Imagery + OpenStreetMap |
-| **AI Inference** | Google Gemini API (`gemini-3.5-flash-lite` / `gemini-3.1-flash-lite`) |
-| **Media Hosting** | Cloudinary (optional) |
-| **Authentication** | Laravel Sanctum |
-| **Offline / PWA** | Custom Service Worker (`public/sw.js`) |
+| **AI geolocation** | Gemini generates candidate landmarks, cities, countries and coordinates. |
+| **Model fallback** | Configurable primary and fallback models for upstream failures. |
+| **Flexible input** | Local uploads or remote image URLs, fetched through SSRF-safe transport. |
+| **Progress tracking** | Visual pipeline: Features → Reasoning → Locate. |
+| **Interactive maps** | Leaflet with OpenStreetMap and Esri World Imagery layers. |
+| **Evidence reporting** | Observations, contextual indicators and confidence information. |
+| **Investigation reports** | Sanitized, shareable OSINT dossier reports. |
+| **Authentication** | Email and password, or Google sign-in through Supabase. |
+| **Progressive Web App** | Custom service worker with versioned caching. |
+| **Media hosting** | Optional Cloudinary integration with local storage fallback. |
 
----
+</details>
 
-## 🚀 Getting Started
+## Architecture
+
+TraceGeo uses a layered Laravel architecture that separates presentation, HTTP handling, background processing, AI services and persistence.
+
+```mermaid
+flowchart TB
+    USER["User"] --> WEB["Web Browser"]
+
+    subgraph PRESENTATION["Presentation Layer"]
+        UI["Blade + JavaScript"]
+        MAP["Leaflet Map"]
+    end
+
+    subgraph APPLICATION["Application Layer"]
+        ROUTES["Web / API Routes"]
+        AUTH["Auth Middleware"]
+        CTRL["Controllers + Validation"]
+        JOB["AnalyzeImageJob"]
+    end
+
+    subgraph SERVICES["Service Layer"]
+        FETCH["SafeRemoteImageFetcher"]
+        GEMINI["GeminiService"]
+        CLIENT["GeminiClient"]
+        CHECK["Validator + Enhancer"]
+        GEO["OpenStreetMap / Geocoding"]
+    end
+
+    subgraph DATA["Infrastructure Layer"]
+        QUEUE[("Database Queue")]
+        DB[("PostgreSQL / SQLite")]
+        CLOUD["Cloudinary (optional)"]
+    end
+
+    WEB --> UI --> MAP
+    WEB --> ROUTES --> AUTH --> CTRL
+    CTRL --> FETCH
+    CTRL --> GEO
+    CTRL --> DB
+    CTRL --> JOB --> QUEUE --> GEMINI
+    GEMINI --> CLIENT --> API["Google Gemini API"]
+    GEMINI --> CHECK --> DB
+    FETCH --> CLOUD
+    WEB <--> SUPABASE["Supabase Auth"]
+    MAP --> TILES["OSM / Esri Tiles"]
+```
+
+*Logical view. Optional integrations depend on configuration.*
+
+### Core Components
+
+| Component | Responsibility |
+|---|---|
+| `AnalysisController` | Image submission, remote fetching and analysis interactions. |
+| `Api/AnalysisApiController` | Stateless API operations. |
+| `AnalyzeImageJob` | Asynchronous image analysis. |
+| `GeminiService` | Coordinates the AI analysis. |
+| `GeminiClient` | HTTP communication, retries and model fallback. |
+| `GeminiPrompt` | Builds model prompts. |
+| `GeminiResultValidator` | Validates the response structure. |
+| `GeminiResultEnhancer` | Processes and enriches validated results. |
+| `GeminiCircuitBreaker` | Protects against repeated upstream failures. |
+| `GeminiFailureClassifier` | Classifies AI service failures. |
+| `SecretSanitizer` | Redacts sensitive values from output. |
+
+## Analysis Workflow
+
+Analysis runs in the background, so the browser does not wait for model inference.
+
+![Animated TraceGeo analysis pipeline](docs/assets/workflow.svg)
+
+### Step by Step
+
+| # | Node | What happens | If it fails |
+|---|---|---|---|
+| 1 | **Image Input** | The user uploads a file or submits an image URL. | The input is rejected by validation. |
+| 2 | **Security Gate** | Laravel checks authentication, the request and rate limits. | The request is refused. |
+| 3 | **Safe Fetch** | For URLs, `SafeRemoteImageFetcher` checks the destination and every redirect. | Unsafe destinations are blocked. |
+| 4 | **Job Queue** | `AnalyzeImageJob` is stored in the database queue. | Check the database connection. |
+| 5 | **Queue Worker** | A separate process picks up the job. | The analysis stays pending until a worker runs. |
+| 6 | **Gemini Analysis** | `GeminiPrompt` builds the request and `GeminiClient` sends it. | Retries or the fallback model are used for supported failures. |
+| 7 | **Validate Result** | The response structure is checked, processed and saved. | Invalid output is not treated as trustworthy. |
+| 8 | **Results** | The browser polls the status, then shows the map and report options. | Check the queue worker and logs. |
+
+<details>
+<summary><b>View the decision flow</b></summary>
+
+```mermaid
+flowchart TD
+    START(["User submits an image"]) --> AUTH{"Authenticated?"}
+    AUTH -- No --> LOGIN["Sign in or register"] --> AUTH
+    AUTH -- Yes --> VALIDATE["Validate input"]
+    VALIDATE --> SOURCE{"Image source"}
+    SOURCE -- Upload --> DISPATCH["Dispatch AnalyzeImageJob"]
+    SOURCE -- URL --> FETCH["SSRF-safe fetch"] --> DISPATCH
+    DISPATCH --> QUEUE[("Database Queue")] --> WORKER["Queue Worker"]
+    WORKER --> PRIMARY{"Primary model succeeds?"}
+    PRIMARY -- Yes --> CHECK["Validate and process result"]
+    PRIMARY -- No --> FALLBACK["Fallback model"] --> CHECK
+    CHECK --> SAVE[("Save result")]
+    SAVE --> DISPLAY["Browser polls status and shows results"]
+    DISPLAY --> OUTPUT(["Explore map or generate report"])
+```
+
+</details>
+
+> [!NOTE]
+> A running queue worker is required. Without one, analyses stay pending.
+
+## Authentication
+
+| Method | Technology | Used for |
+|---|---|---|
+| Email and password | Laravel Authentication | Registration and login |
+| Google sign-in | Supabase Auth + Google OAuth | External identity |
+| Browser sessions | Laravel Session | Web authentication |
+| API tokens | Laravel Sanctum | Stateless API clients |
+
+### Google OAuth Flow
+
+![Animated Google sign-in flow](docs/assets/auth.svg)
+
+<details>
+<summary><b>View the sequence diagram</b></summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Browser
+    participant Laravel
+    participant Supabase
+    participant Google
+
+    User->>Browser: Continue with Google
+    Browser->>Laravel: GET /auth/google/redirect
+    Laravel->>Laravel: Generate state and PKCE verifier
+    Laravel-->>Browser: Redirect to Supabase
+    Browser->>Supabase: Authorization request
+    Supabase->>Google: Start OAuth
+    Google-->>Supabase: Authorize identity
+    Supabase-->>Browser: Authorization code
+    Browser->>Laravel: GET /auth/callback
+    Laravel->>Laravel: Validate state
+    Laravel->>Supabase: Exchange code and verify identity
+    Supabase-->>Laravel: Verified user
+    Laravel->>Laravel: Map local user and regenerate session
+    Laravel-->>Browser: Redirect to application
+```
+
+</details>
+
+The flow requires a verified email and handles duplicate identity or email conflicts. Google sign-in creates a web session only; it does not issue a Sanctum API token.
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| **Backend** | PHP 8.2+, Laravel 12, Sanctum, Eloquent, Queues, HTTP Client |
+| **Frontend** | Blade, HTML5, CSS3, JavaScript, Leaflet, Font Awesome 6, Service Worker |
+| **Database** | PostgreSQL (production), SQLite (local) |
+| **External services** | Google Gemini, Supabase Auth, OpenStreetMap, Esri World Imagery, Cloudinary (optional) |
+| **Tooling** | Composer, Node.js, Laravel Pint, PHPStan, Gitleaks |
+
+## Getting Started
 
 ### Prerequisites
 
-Ensure the following tools are installed on your host system:
+- PHP 8.2 or later
+- Composer 2.x
+- SQLite or PostgreSQL
+- Node.js (for JavaScript checks)
+- Git
+- PHP extensions: `curl`, `mbstring`, `openssl`, `gd`, `exif`, and `pdo_sqlite` or `pdo_pgsql`
+- A [Google AI Studio](https://aistudio.google.com/) API key
 
-- **PHP 8.2+** with extensions: `pdo_sqlite`, `pdo_pgsql`, `curl`, `mbstring`, `openssl`, `gd`, `exif`
-- **Composer 2.x**
-
-### Installation (fast path)
-
-Two commands bootstrap a fresh clone. `composer install` fetches PHP dependencies;
-`composer setup-local` then copies `.env.example` → `.env`, generates the app key,
-creates `database/database.sqlite`, links storage, runs migrations and seeds a demo
-user (`demo@example.com` / `password`):
+### Quick Setup
 
 ```bash
-composer install        # PHP dependencies (required before any artisan command)
-composer setup-local    # .env, APP_KEY, sqlite, migrate, demo user
-# add your GEMINI_API_KEY to .env when you have one
-composer dev
-# open http://127.0.0.1:8000 — register or use the demo account
-```
-
-To prove the whole flow works end-to-end offline:
-
-```bash
-composer smoke     # register → login → upload → completed analysis (fake Gemini)
-```
-
-### Installation (manual)
-
-**1. Clone & install dependencies**
-
-```bash
-# Clone the repository
 git clone https://github.com/neagsom229-lang/LookForGeo.git
 cd LookForGeo
-
-# Install PHP dependencies
 composer install
+composer setup-local
 ```
 
-**2. Environment configuration**
+`setup-local` prepares `.env`, the application key, the SQLite database, the storage link, migrations and a demo user.
+
+| Demo email | Demo password |
+|---|---|
+| `demo@example.com` | `password` |
+
+> [!WARNING]
+> Demo credentials are for local development only. Never use them on a public deployment.
+
+Then add your `GEMINI_API_KEY` to `.env`.
+
+### Manual Setup
+
+Use this instead of `composer setup-local`:
 
 ```bash
-# Copy example environment configuration
 cp .env.example .env
-
-# Generate application key
 php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan storage:link
+
+# Optional: seed baseline landmarks
+php artisan db:seed --class=LandmarkSeeder
 ```
 
-Open `.env` in your editor and configure your credentials:
+### Run the Application
+
+```bash
+# Terminal 1: web server
+php artisan serve
+
+# Terminal 2: queue worker
+php artisan queue:work --tries=1 --timeout=180
+```
+
+Open <http://127.0.0.1:8000>. The project also provides `composer dev` as a development helper.
+
+## Configuration
 
 ```env
 APP_NAME=TraceGeo
@@ -110,238 +347,180 @@ APP_ENV=local
 APP_DEBUG=true
 APP_URL=http://localhost:8000
 
-# Database (SQLite recommended for local setup)
 DB_CONNECTION=sqlite
-# For PostgreSQL:
-# DB_CONNECTION=pgsql
-# DATABASE_URL=postgresql://user:password@host:5432/tracegeo
-
-# Session & Queue Configuration (MUST NOT be "array")
 SESSION_DRIVER=file
 CACHE_STORE=file
 QUEUE_CONNECTION=database
 
-# Google Gemini API
-GEMINI_API_KEY=your_google_ai_studio_key_here
+GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite
 GEMINI_TIMEOUT=50
 GEMINI_TOTAL_BUDGET=110
 
-# Cloudinary (Optional - local fallback supported)
+# Optional
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 ```
 
-> 🔑 Get a free API key at [Google AI Studio](https://aistudio.google.com/).
+### PostgreSQL
 
-**3. Database setup & seeding**
-
-```bash
-# For SQLite: create the database file if it does not exist
-touch database/database.sqlite
-
-# Run all migrations
-php artisan migrate
-
-# Seed baseline landmarks (optional)
-php artisan db:seed --class=LandmarkSeeder
+```env
+DB_CONNECTION=pgsql
+DATABASE_URL=postgresql://user:password@host:5432/tracegeo
 ```
 
-### Running the Application
+### Supabase Google Authentication
 
-TraceGeo dispatches analysis workflows asynchronously. You must run both processes simultaneously.
+1. Set the Supabase URL and publishable key using the variable names referenced in `config/services.php`.
+2. Enable the Google provider in Supabase Authentication.
+3. Add your redirect URL (`APP_URL` + `/auth/callback`) to the allowed list.
 
-**Terminal 1 — Application server**
+Never commit real credentials to Git.
 
-```bash
-php artisan serve
-```
+## API Reference
 
-**Terminal 2 — Background queue worker**
+Session routes are registered in `routes/web.php`; token-authenticated routes are in `routes/api.php`.
 
-```bash
-php artisan queue:work --tries=1 --timeout=180
-```
-
-> ⚠️ **Queue worker is required.** Analysis jobs execute via the database queue. If the queue worker is not active, requests will remain stuck in `pending` status and the UI will poll indefinitely.
-
-Access the dashboard in your browser at **http://localhost:8000**.
-
----
-
-## 🔒 Security
-
-- **CSP Middleware (`ForceCsp`)** — Content Security Policy headers enforced on all application responses.
-- **SSRF Protection** — Outbound image fetchers validate target destinations; private IP blocks (`10.0.0.0/8`, `192.168.0.0/16`, `127.0.0.0/8`) and localhost endpoints are strictly blocked, with a re-check after redirects.
-- **Protected Gemini Endpoints** — Implemented interactive endpoints (`/api/gemini-chat`, `/api/search`) require active authentication (web session or Sanctum token). `POST /api/identify` is retired and returns `410 Gone` for authenticated callers (`success: false`, `error: endpoint_retired`); use `POST /api/analyze`. The method-less `/api/identify-gps`, `/api/extract-exif` and `/api/nearby` routes were removed in the pre-deploy gate (they returned 500 for authenticated callers); their paths now return 404.
-- **Ownership scoping** — Read/poll/delete/retry of an analysis are scoped to their owner.
-- **Strict Rate Limiting** — Configured at `throttle:10,1` on `/api/gemini-chat` and `throttle:60,1` on `/api/analyze`.
-- **Secret hygiene** — `gitleaks` scans every commit locally (`core.hooksPath .githooks`) and runs in CI on every push; see `docs/SECURITY_INCIDENT.md`.
-- **Persistent Sessions** — Session driver strictly configured to `database` or `file` (the `array` driver is barred in production).
-- **Legitimate User-Agent** — Outbound asset fetchers provide a fully-formed User-Agent header to comply with Wikimedia and CDN upstream policies.
-
-🛡️ **Reporting security issues:** please use the process in [SECURITY.md](SECURITY.md); do not open public issues for vulnerabilities.
-
----
-
-## 🔌 API Endpoints
-
-Session routes (web middleware, browser clients) live under `/api/*` in `routes/web.php`.
-Stateless routes (Bearer tokens) live in `routes/api.php`.
-Unauthenticated clients may only reach the health check and the auth endpoints.
-
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Purpose |
 |---|---|---|---|
-| GET | `/api/health` | Public | Health check |
-| POST | `/api/login` | Public | Authenticate & issue Sanctum token |
-| POST | `/api/register` | Public | Register a new user account |
-| GET | `/api/verify/{token}` | Public | Verify email token |
-| POST | `/api/logout` | Sanctum | Revoke current token |
-| GET | `/api/history` | Sanctum | List completed analyses |
-| POST | `/api/analyze` | Sanctum + throttle | Upload image, enqueue analysis (60/min) |
-| POST | `/api/identify` | Web session or Sanctum | Retired legacy endpoint; returns 410 Gone (use `POST /api/analyze`) |
-| GET | `/api/analyze/{id}/status` | Web session | Poll analysis status (owner-scoped) |
-| GET | `/api/results/{id}` | Web session | Fetch result JSON (owner-scoped) |
-| POST | `/api/gemini-chat` | Sanctum + throttle | Direct Gemini chat (10/min) |
+| `GET` | `/api/health` | Public | Health check |
+| `POST` | `/api/register` | Public | Register an account |
+| `POST` | `/api/login` | Public | Issue a Sanctum token |
+| `GET` | `/api/verify/{token}` | Public | Verify email |
+| `POST` | `/api/logout` | Sanctum | Revoke current token |
+| `GET` | `/api/history` | Sanctum | List completed analyses |
+| `POST` | `/api/analyze` | Sanctum | Submit an image (60 requests/min) |
+| `GET` | `/api/analyze/{id}/status` | Web session | Check analysis status |
+| `GET` | `/api/results/{id}` | Web session | Retrieve a result |
+| `POST` | `/api/gemini-chat` | Sanctum | Gemini chat (10 requests/min) |
 
----
+**Retired:** `/api/identify` returns `410 Gone`; use `/api/analyze`. The legacy `/api/identify-gps`, `/api/extract-exif` and `/api/nearby` paths return `404`.
 
-## 🐛 Troubleshooting
+## Security
 
-**"Login works, then immediately logs out"**
-Your `SESSION_DRIVER` is configured as `array`, which does not persist state across requests. Update your `.env`:
+| Area | Control |
+|---|---|
+| Authentication | Laravel auth, Supabase Google OAuth, Sanctum |
+| OAuth | State validation and PKCE |
+| Access control | Ownership scoping for reading, polling, deleting and retrying analyses |
+| SSRF protection | Blocks private and localhost destinations, re-checked after redirects |
+| Input and output | Request validation and structured AI result validation |
+| Headers | Content Security Policy through `ForceCsp` |
+| Abuse prevention | Rate limiting on sensitive endpoints |
+| Secrets | `SecretSanitizer`, plus Gitleaks in Git hooks and CI |
+| Sessions | Persistent storage and session regeneration |
+
+> [!CAUTION]
+> Do not use the `array` session driver in production. Use `database` or `file`.
+
+## Project Structure
+
+```text
+LookForGeo/
+├── app/
+│   ├── Http/            # Controllers, middleware, form requests
+│   ├── Jobs/            # AnalyzeImageJob
+│   ├── Models/          # User, GeoAnalysis, Landmark, Favorite
+│   ├── Providers/
+│   ├── Services/
+│   │   ├── Auth/        # Supabase verification and identity mapping
+│   │   ├── Gemini/      # AI client, prompts, validation
+│   │   └── RemoteFetch/ # SSRF-safe image fetching
+│   └── Support/
+├── config/
+├── database/            # Migrations, factories, seeders
+├── docs/                # Audits, plans, implementation logs
+├── public/              # CSS, JavaScript, service worker
+├── resources/views/     # Blade templates
+├── routes/              # web.php, api.php
+├── scripts/             # Setup, development and smoke scripts
+├── supabase/
+└── tests/               # Feature, Unit and JavaScript tests
+```
+
+## Testing
+
+| Command | Purpose |
+|---|---|
+| `composer test` | Full PHP test suite |
+| `composer run quick` | Pint, PHPStan on changed files, unit tests |
+| `composer run js:check` | JavaScript syntax checks and Node tests |
+| `composer smoke` | End-to-end flow using a fake Gemini |
+| `php artisan route:list` | Inspect registered routes |
+| `git diff --check` | Catch whitespace errors before committing |
+
+## Deployment
+
 ```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your-domain.com
+DB_CONNECTION=pgsql
 SESSION_DRIVER=database
-# or SESSION_DRIVER=file
+QUEUE_CONNECTION=database
+GEMINI_API_KEY=your_production_api_key
 ```
 
-**"Analysis never completes, spinner spins forever"**
-The background queue worker is not running to process the queued analysis job. Run the worker in a separate terminal:
-```bash
-php artisan queue:work --tries=1 --timeout=180
-```
+### Checklist
 
-**"cURL error 28: Connection timed out"**
-Analysis can take longer under upstream load. No latency figures are asserted here; measure before changing timeouts. If attempts are timing out, increase the Gemini timeout in `.env`:
-```env
-GEMINI_TIMEOUT=50
-GEMINI_TOTAL_BUDGET=110
-```
-Then refresh the configuration cache:
-```bash
-php artisan config:clear
-```
+- [ ] Set environment variables and secrets
+- [ ] Install dependencies from `composer.lock`
+- [ ] Back up the database and review the rollback plan
+- [ ] Run `php artisan app:migrate-preflight`, then migrations
+- [ ] Configure HTTPS and storage permissions
+- [ ] Configure Supabase OAuth redirects
+- [ ] Run and supervise the queue worker
+- [ ] Verify login, upload, analysis, maps and reports
+- [ ] Review application logs
 
-**"AI analysis failed: HTTP 400 Unknown name thinking_level"**
-The Gemini API configuration received an unaccepted field in `generationConfig`. Ensure `thinking_level` is removed from your payload config — use standard sampling parameters (`temperature`, `topP`, `topK`).
+Startup migrations are enabled by default (`RUN_STARTUP_MIGRATIONS=true`). The entrypoint runs a preflight first and will not migrate if it fails.
 
-**"Could not fetch image from URL: HTTP 403"**
-Wikimedia and certain CDNs block generic automated HTTP clients. While `fetchImage` attaches an outbound User-Agent, some hosts block datacenter IPs completely. If this occurs, download the image locally and upload it directly.
+## Troubleshooting
 
-**"API KEY REQUIRED watermark on the map"**
-The map view attempted to load CARTO tiles, which require paid tokens. The tile layer in `public/js/analysis.js` points to free OpenStreetMap and Esri endpoints:
-- OSM tiles: `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`
-- Esri satellite: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`
+| Problem | Likely cause | Fix |
+|---|---|---|
+| Login expires immediately | Non-persistent session driver | Use `file` or `database` |
+| Analysis stays pending | Queue worker not running | Start `php artisan queue:work` |
+| Gemini request fails | Invalid key or unavailable model | Check the key and model names |
+| Remote image returns 403 | Host blocks automated requests | Upload the image directly, if permitted |
+| Database connection fails | Wrong configuration | Check `.env` and database availability |
+| Google login fails | Provider or redirect mismatch | Check Google and Supabase settings |
+| Dependency errors | `vendor` out of sync | Run `composer install` |
+
+To clear cached configuration, run `php artisan config:clear` and `php artisan cache:clear`. Logs are in `storage/logs/`.
+
+## Limitations and Responsible Use
+
+- Images may not contain enough geographic information.
+- Similar architecture or landscapes can cause wrong matches.
+- AI-generated coordinates may be inaccurate.
+- Confidence indicators are not independently verified probabilities.
+- External map, geocoding and imagery providers may be unavailable.
+
+Use TraceGeo only for lawful research, investigation and education. Analyze images you own or are authorized to investigate, respect privacy laws, and never use it to target individuals or expose private locations.
+
+## Contributing
+
+1. Fork the repository and create a feature branch.
+2. Make your changes and add tests.
+3. Run `composer run quick`, `composer run js:check` and `git diff --check`.
+4. Make sure no secrets are included.
+5. Open a Pull Request.
+
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE).
 
 ---
 
-## 📂 Project Structure
+<div align="center">
 
-```
-app/
-├── Http/
-│   ├── Controllers/
-│   │   ├── AnalysisController.php    # Upload handling, SSRF-guarded fetch, polling status
-│   │   ├── AuthController.php        # User registration, login, session states
-│   │   ├── GeminiController.php      # Direct Gemini chat interface
-│   │   ├── HomeController.php        # Dashboard stats & history
-│   │   ├── LandmarkController.php    # OSM search + retired /api/identify (410)
-│   │   └── Api/AnalysisApiController.php # Stateless API (health, history, analyze)
-│   ├── Middleware/
-│   │   ├── AuthenticateAny.php       # Web session OR Sanctum guard (registered alias: auth.any)
-│   │   └── ForceCsp.php              # Content Security Policy header injector
-│   ├── Requests/
-│   │   └── StoreAnalysisImageRequest.php # Shared image-upload validation
-├── Jobs/
-│   └── AnalyzeImageJob.php           # Asynchronous Gemini vision processing pipeline
-├── Models/
-│   ├── GeoAnalysis.php               # Analysis records ($appends-serialized)
-│   └── … (User, Landmark, Favorite)
-├── Providers/
-│   ├── AppServiceProvider.php        # Service bindings, rate limiter, prod-DB boot guard
-│   └── GeminiServiceProvider.php     # Gemini dependency registration
-├── Services/
-│   ├── Gemini/
-│   │   ├── GeminiClient.php          # HTTP transport, retries, model fallback, generateText
-│   │   ├── GeminiPrompt.php          # Prompt builder + EXIF formatting
-│   │   ├── GeminiResultEnhancer.php  # Enrichment & field validation
-│   │   └── GeminiResultValidator.php # Strict schema validation of AI output
-│   ├── GeminiService.php             # Thin orchestrator
-│   ├── OpenStreetMapService.php      # Free OSM enrichment
-│   └── GeocodingService.php          # Shared geocode helper
-└── Support/
-    └── LocalDatabaseGuard.php        # Refuses local runs pointed at prod database
+**TraceGeo** · AI-assisted geographic investigation through visual evidence
 
-resources/views/
-├── home.blade.php                    # Landing layout & direct upload form
-├── analysis.blade.php                # Analysis screen shell (assets in public/)
-├── auth/
-│   ├── login.blade.php               # Login interface
-│   └── register.blade.php            # Registration interface
-├── docs.blade.php                    # Public API documentation
-├── history.blade.php                 # History list
-├── how-it-works.blade.php            # Explainer page
-└── partials/how-it-works.blade.php   # Shared explainer partial
+[Repository](https://github.com/neagsom229-lang/LookForGeo) •
+[Report an Issue](https://github.com/neagsom229-lang/LookForGeo/issues) •
+[Contribute](https://github.com/neagsom229-lang/LookForGeo/pulls)
 
-public/
-├── js/analysis.js                    # Map, 3D globe, polling, UI logic
-├── css/analysis.css                  # Styles for the analysis screen
-├── sw.js                             # Dev-safe Service Worker (network-first)
-└── …
-
-scripts/
-├── dev.ps1                           # One-command local dev (server + worker + logs)
-├── setup.ps1                         # Bootstrap fresh clone (idempotent)
-└── smoke.ps1                         # End-to-end smoke test (fake Gemini, offline)
-
-routes/
-├── web.php                           # Web interface & session-authenticated routes
-└── api.php                           # Token & Sanctum-authenticated endpoints
-```
-
----
-
-## 📋 Post-Setup Verification
-
-After setting up the project, verify the app boots and the test suite passes:
-
-```bash
-# Run the test suite (PHPUnit, SQLite in-memory, offline)
-composer test
-
-# End-to-end smoke test (register → login → upload → completed, fake Gemini)
-composer smoke
-
-# Sanity-check the route table
-php artisan route:list
-```
-
-The test suite covers security behaviour (auth gating, ownership scoping) and
-should be green before you ship any change.
-
----
-
-## 🙏 Credits
-
-- [Google AI](https://ai.google.dev/) — Gemini Multimodal Vision API
-- [Leaflet](https://leafletjs.com/) — Volodymyr Agafonkin & contributors
-- [Esri](https://www.esri.com/) — World Imagery Basemaps
-- [OpenStreetMap](https://www.openstreetmap.org/) — Map data © OpenStreetMap contributors
-- [Cloudinary](https://cloudinary.com/) — Media management & image hosting
-- [Laravel](https://laravel.com/) — Taylor Otwell and the Laravel ecosystem
-
-## 📜 License
-
-This project is open-source software licensed under the [MIT License](LICENSE).
+</div>
