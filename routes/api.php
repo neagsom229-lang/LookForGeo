@@ -36,6 +36,8 @@ Route::middleware(['auth.any', StartSession::class])->group(function () {
     // Phase C/pre-deploy: identify-gps, extract-exif and nearby pointed at
     // controller methods that do not exist (authenticated 500) and had no
     // caller. Removed; only the two implemented cost-bearing endpoints stay.
+    // Task 1A-01: /identify is retired in place with an explicit 410 Gone
+    // (auth gate preserved); /search remains the supported OSM search API.
     Route::post('/identify', [LandmarkController::class, 'identify']);
     Route::get('/search', [LandmarkController::class, 'searchPlace']);
 });

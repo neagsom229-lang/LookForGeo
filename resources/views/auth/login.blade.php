@@ -7,21 +7,22 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app-ui.css') }}">
     
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
         :root {
-            --bg: #0a0a0f;
-            --bg-card: #12121a;
-            --bg-input: #1a1a28;
-            --border: rgba(255,255,255,0.06);
-            --text: #ffffff;
-            --text-secondary: #9ca3af;
-            --text-muted: #6b7280;
-            --accent: #8b5cf6;
-            --success: #34d399;
+            --bg: #0a0d12;
+            --bg-card: #10141b;
+            --bg-input: #151a22;
+            --border: rgba(233,238,245,0.08);
+            --text: #edf1f6;
+            --text-secondary: #93a0af;
+            --text-muted: #5c6672;
+            --accent: #c98a46;
+            --success: #5fae82;
             --radius: 12px;
             --radius-lg: 20px;
             --shadow: 0 8px 32px rgba(0,0,0,0.4);
@@ -35,7 +36,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: radial-gradient(ellipse at center, #0a0a1a 0%, #05050a 100%);
+            background: radial-gradient(ellipse at center, #11161d 0%, #0a0d12 100%);
         }
 
         .bg-glow {
@@ -43,7 +44,7 @@
             inset: 0;
             z-index: 0;
             pointer-events: none;
-            background: radial-gradient(ellipse at 50% 50%, rgba(139,92,246,0.08), transparent 70%);
+            background: radial-gradient(ellipse at 50% 50%, rgba(201,138,70,0.08), transparent 70%);
             animation: glowPulse 8s ease-in-out infinite alternate;
         }
 
@@ -81,7 +82,7 @@
             width: 48px;
             height: 48px;
             border-radius: 12px;
-            background: linear-gradient(135deg, var(--accent), #6d28d9);
+            background: linear-gradient(155deg, var(--accent), #a86a2e);
             color: #fff;
             font-size: 24px;
             font-weight: 700;
@@ -93,7 +94,7 @@
             font-family: 'Space Grotesk', sans-serif;
             font-size: 28px;
             font-weight: 700;
-            background: linear-gradient(135deg, #fff 30%, var(--success) 100%);
+            background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -131,7 +132,7 @@
 
         .form-group input:focus {
             border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(139,92,246,0.1);
+            box-shadow: 0 0 0 3px rgba(201,138,70,0.14);
         }
 
         .form-group input::placeholder {
@@ -183,14 +184,14 @@
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, var(--accent), #6d28d9);
+            background: linear-gradient(155deg, var(--accent), #a86a2e);
             color: #fff;
-            box-shadow: 0 4px 16px rgba(139,92,246,0.3);
+            box-shadow: 0 4px 16px rgba(201,138,70,0.25);
         }
 
         .btn-primary:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 30px rgba(139,92,246,0.5);
+            box-shadow: 0 8px 30px rgba(201,138,70,0.35);
         }
 
         .btn-primary:disabled {
@@ -260,6 +261,7 @@
 
 <div class="bg-glow"></div>
 
+<a href="#loginForm" class="skip-link">Skip to login form</a>
 <div class="auth-container">
     <div class="auth-card">
         <div class="auth-logo">
@@ -286,12 +288,15 @@
             @csrf
             <div class="form-group">
                 <label for="email">Email Address</label>
-                <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="you@example.com" required autofocus>
+                <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="you@example.com" required autofocus autocomplete="email">
             </div>
 
             <div class="form-group">
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                <div style="position:relative;">
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password" style="padding-right:44px;">
+                    <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                </div>
             </div>
 
             <div class="form-options">
