@@ -8,16 +8,16 @@ use App\Http\Middleware\RequestId;
 use App\Http\Middleware\RequireSessionCookieForCsrfToken;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
- // ✅ mandatory
+// ✅ mandatory
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -37,10 +37,20 @@ return Application::configure(basePath: dirname(__DIR__))
         // Run before EncryptCookies/StartSession in the sorted global stack.
         $middleware->prependToPriorityList(EncryptCookies::class, RequireSessionCookieForCsrfToken::class);
 
-        // Render + Cloudflare terminate TLS. Trust their X-Forwarded-* headers
-        // so requests are seen as https and the secure session cookie is set.
+        // Render terminates TLS and forwards client/proto headers. Trust is
+        // configurable per deployment (TRUSTED_PROXIES). Default '*' preserves
+        // Render/Cloudflare behavior when the app is only reachable through
+        // the platform edge; set explicit proxy IPs/CIDRs when known.
+        $trustedProxies = env('TRUSTED_PROXIES', '*');
+        $trustedProxies = is_string($trustedProxies)
+            ? array_values(array_filter(array_map('trim', explode(',', $trustedProxies))))
+            : $trustedProxies;
+        if ($trustedProxies === ['*'] || $trustedProxies === '*' || $trustedProxies === []) {
+            $trustedProxies = '*';
+        }
+
         $middleware->trustProxies(
-            at: '*',
+            at: $trustedProxies,
             headers: Request::HEADER_X_FORWARDED_FOR
                 | Request::HEADER_X_FORWARDED_PROTO
                 | Request::HEADER_X_FORWARDED_PORT

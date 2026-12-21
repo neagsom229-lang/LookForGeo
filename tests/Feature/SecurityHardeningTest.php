@@ -5,9 +5,19 @@ namespace Tests\Feature;
 use App\Jobs\DeleteCloudinaryImageJob;
 use App\Models\GeoAnalysis;
 use App\Models\User;
+use App\Services\RemoteFetch\BoundedResponseReader;
+use App\Services\RemoteFetch\DnsResolverInterface;
+use App\Services\RemoteFetch\IpAddressPolicy;
+use App\Services\RemoteFetch\RemoteImageInspector;
+use App\Services\RemoteFetch\RemoteImageUrlValidator;
+use App\Services\RemoteFetch\SafeRemoteImageFetcher;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -52,7 +62,6 @@ class SecurityHardeningTest extends TestCase
     public function test_fetch_image_blocks_private_link_local_cgnat_and_non_http_urls(): void
     {
         $user = User::factory()->create();
-        Http::fake(['*' => Http::response('image', 200, ['Content-Type' => 'image/png'])]);
 
         foreach ([
             'http://127.0.0.1/admin',
@@ -65,22 +74,39 @@ class SecurityHardeningTest extends TestCase
                 ->getJson('/api/fetch-image?url='.urlencode($url))
                 ->assertStatus(400);
         }
-
-        Http::assertNothingSent();
     }
 
     public function test_fetch_image_validates_redirect_target_before_following_it(): void
     {
         $user = User::factory()->create();
-
-        Http::fakeSequence()->push('', 302, ['Location' => 'http://127.0.0.1/internal']);
+        $requests = 0;
+        $mock = new MockHandler([
+            new Response(302, ['Location' => 'http://127.0.0.1/internal']),
+        ]);
+        $stack = HandlerStack::create($mock);
+        $stack->push(Middleware::tap(function () use (&$requests) {
+            $requests++;
+        }));
+        $this->app->instance(SafeRemoteImageFetcher::class, new SafeRemoteImageFetcher(
+            new class implements DnsResolverInterface
+            {
+                public function resolve(string $host): array
+                {
+                    return ['a' => ['93.184.216.34'], 'aaaa' => [], 'a_error' => false, 'aaaa_error' => false];
+                }
+            },
+            new IpAddressPolicy,
+            new RemoteImageUrlValidator,
+            new BoundedResponseReader,
+            new RemoteImageInspector,
+            fn (array $options) => new Client(array_merge($options, ['handler' => $stack])),
+        ));
 
         $this->actingAs($user, 'web')
-            ->getJson('/api/fetch-image?url='.urlencode('http://93.184.216.34/image.png'))
+            ->getJson('/api/fetch-image?url='.urlencode('https://example.com/image.png'))
             ->assertStatus(400);
 
-        // The private redirect target was rejected before a second request.
-        Http::assertSentCount(1);
+        $this->assertSame(1, $requests);
     }
 
     public function test_deleting_an_analysis_queues_cloudinary_asset_deletion(): void

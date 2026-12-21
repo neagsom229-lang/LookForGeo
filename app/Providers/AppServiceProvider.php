@@ -119,6 +119,26 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->user()?->id ?: $request->ip());
         });
 
+        // Auth abuse protection: per-IP and per-account+IP (no global account lockout).
+        RateLimiter::for('login', function (Request $request) {
+            $email = strtolower(trim((string) $request->input('email', '')));
+            $emailHash = hash('sha256', $email !== '' ? $email : 'missing');
+            $ip = (string) ($request->ip() ?? 'unknown');
+
+            return [
+                Limit::perMinute(10)->by('login-ip:'.$ip),
+                Limit::perMinute(5)->by('login-account:'.$ip.'|'.$emailHash),
+            ];
+        });
+
+        RateLimiter::for('register', function (Request $request) {
+            $ip = (string) ($request->ip() ?? 'unknown');
+
+            return [
+                Limit::perMinute(10)->by('register-ip:'.$ip),
+            ];
+        });
+
         // Central log sanitizer: redact key=..., AIza... and AQ... from
         // every message + context array written to the default log channel.
         try {

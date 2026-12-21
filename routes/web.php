@@ -21,8 +21,8 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 
 // Auth form submissions (Login/Register must be public)
-Route::post('/login', [AuthController::class, 'webLogin']);
-Route::post('/register', [AuthController::class, 'webRegister']);
+Route::post('/login', [AuthController::class, 'webLogin'])->middleware('throttle:login');
+Route::post('/register', [AuthController::class, 'webRegister'])->middleware('throttle:register');
 
 // Google OAuth (Supabase Auth identity -> Laravel session)
 Route::get('/auth/google/redirect', [SupabaseAuthController::class, 'redirectToGoogle'])->middleware('throttle:10,1')->name('auth.google.redirect');

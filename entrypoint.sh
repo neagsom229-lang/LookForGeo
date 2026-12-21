@@ -8,6 +8,12 @@ set -e
 if [ "${RUN_STARTUP_MIGRATIONS:-true}" = "false" ]; then
   echo "Startup migrations skipped (RUN_STARTUP_MIGRATIONS=false)."
 else
+  echo "Running migration preflight..."
+  if ! php artisan app:migrate-preflight; then
+    echo "ERROR: migration preflight failed; refusing to run migrations."
+    exit 1
+  fi
+
   echo "Waiting for database connection (max 12 attempts, 5s apart = at least 60s total wait)..."
   attempt=0
   while [ "$attempt" -lt 12 ]; do
