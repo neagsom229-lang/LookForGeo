@@ -175,7 +175,7 @@ Access the dashboard in your browser at **http://localhost:8000**.
 
 - **CSP Middleware (`ForceCsp`)** — Content Security Policy headers enforced on all application responses.
 - **SSRF Protection** — Outbound image fetchers validate target destinations; private IP blocks (`10.0.0.0/8`, `192.168.0.0/16`, `127.0.0.0/8`) and localhost endpoints are strictly blocked, with a re-check after redirects.
-- **Protected Gemini Endpoints** — Implemented interactive endpoints (`/api/gemini-chat`, `/api/identify`, `/api/search`) require active authentication (web session or Sanctum token). The method-less `/api/identify-gps`, `/api/extract-exif` and `/api/nearby` routes were removed in the pre-deploy gate (they returned 500 for authenticated callers); their paths now return 404.
+- **Protected Gemini Endpoints** — Implemented interactive endpoints (`/api/gemini-chat`, `/api/search`) require active authentication (web session or Sanctum token). `POST /api/identify` is retired and returns `410 Gone` for authenticated callers (`success: false`, `error: endpoint_retired`); use `POST /api/analyze`. The method-less `/api/identify-gps`, `/api/extract-exif` and `/api/nearby` routes were removed in the pre-deploy gate (they returned 500 for authenticated callers); their paths now return 404.
 - **Ownership scoping** — Read/poll/delete/retry of an analysis are scoped to their owner.
 - **Strict Rate Limiting** — Configured at `throttle:10,1` on `/api/gemini-chat` and `throttle:60,1` on `/api/analyze`.
 - **Secret hygiene** — `gitleaks` scans every commit locally (`core.hooksPath .githooks`) and runs in CI on every push; see `docs/SECURITY_INCIDENT.md`.
@@ -201,7 +201,7 @@ Unauthenticated clients may only reach the health check and the auth endpoints.
 | POST | `/api/logout` | Sanctum | Revoke current token |
 | GET | `/api/history` | Sanctum | List completed analyses |
 | POST | `/api/analyze` | Sanctum + throttle | Upload image, enqueue analysis (60/min) |
-| POST | `/api/identify` | Web session or Sanctum | Identify a landmark (cost-bearing) |
+| POST | `/api/identify` | Web session or Sanctum | Retired legacy endpoint; returns 410 Gone (use `POST /api/analyze`) |
 | GET | `/api/analyze/{id}/status` | Web session | Poll analysis status (owner-scoped) |
 | GET | `/api/results/{id}` | Web session | Fetch result JSON (owner-scoped) |
 | POST | `/api/gemini-chat` | Sanctum + throttle | Direct Gemini chat (10/min) |
@@ -257,7 +257,7 @@ app/
 │   │   ├── AuthController.php        # User registration, login, session states
 │   │   ├── GeminiController.php      # Direct Gemini chat interface
 │   │   ├── HomeController.php        # Dashboard stats & history
-│   │   ├── LandmarkController.php    # Landmark identify/search API surface
+│   │   ├── LandmarkController.php    # OSM search + retired /api/identify (410)
 │   │   └── Api/AnalysisApiController.php # Stateless API (health, history, analyze)
 │   ├── Middleware/
 │   │   ├── AuthenticateAny.php       # Web session OR Sanctum guard (registered alias: auth.any)
@@ -279,7 +279,6 @@ app/
 │   │   ├── GeminiResultEnhancer.php  # Enrichment & field validation
 │   │   └── GeminiResultValidator.php # Strict schema validation of AI output
 │   ├── GeminiService.php             # Thin orchestrator
-│   ├── LandmarkRecognitionService.php # /api/identify pipeline
 │   ├── OpenStreetMapService.php      # Free OSM enrichment
 │   └── GeocodingService.php          # Shared geocode helper
 └── Support/
