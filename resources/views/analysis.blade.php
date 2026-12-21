@@ -12,6 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
 
+    <link rel="stylesheet" href="{{ asset('css/app-ui.css') }}">
     <link rel="stylesheet" href="{{ asset('css/analysis.css') }}">
 </head>
 
@@ -100,14 +101,14 @@
                     </div>
                     <div class="pill-brand">TraceGeo</div>
                     <div class="pill-confidence" id="confPill">
-                        <span class="dot" style="background:var(--success);"></span>
-                        <span id="confPillText">100% Confidence</span>
+                        <span class="dot" style="background:var(--warning);"></span>
+                        <span id="confPillText">Evidence score: --</span>
                     </div>
 
                 </div>
                 <div class="data-pane" id="dataPane">
-                    <div class="verified-pill high" id="verifiedPill">
-                        <i class="fas fa-check-circle"></i> Identified Location
+                    <div class="verified-pill low" id="verifiedPill">
+                        <i class="fas fa-circle-info"></i> Awaiting analysis result
                     </div>
 
                     <!-- Phase E: calibrated confidence evidence + alternatives -->
@@ -120,8 +121,8 @@
                         </div>
                     </div>
 
-                    <div class="place-title" id="placeTitle">Location</div>
-                    <div class="place-country" id="placeCountry">Country</div>
+                    <div class="place-title" id="placeTitle">Awaiting result</div>
+                    <div class="place-country" id="placeCountry">Upload an image to begin analysis</div>
                     <div class="place-region" id="placeRegion">Region</div>
                     <div class="coord-row">
                         <span id="coordText">0.0000° N, 0.0000° W</span>
@@ -190,6 +191,8 @@
     <script src="{{ asset('js/confidence-heading.js') }}"></script>
     <script src="{{ asset('js/location-precision.js') }}"></script>
     <script src="{{ asset('js/street-view-fallback.js') }}"></script>
+    <script src="{{ asset('js/report-sanitizer.js') }}"></script>
+    <script src="{{ asset('js/watch-lifecycle.js') }}"></script>
     <script src="{{ asset('js/analysis.js') }}"></script>
     <script>
     if ('serviceWorker' in navigator) {
