@@ -28,6 +28,10 @@ Route::post('/register', [AuthController::class, 'webRegister'])->middleware('th
 Route::get('/auth/google/redirect', [SupabaseAuthController::class, 'redirectToGoogle'])->middleware('throttle:10,1')->name('auth.google.redirect');
 Route::get('/auth/callback', [SupabaseAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
 
+// Google OAuth (Supabase Auth identity -> Laravel session)
+Route::get('/auth/google/redirect', [SupabaseAuthController::class, 'redirectToGoogle'])->middleware('throttle:10,1')->name('auth.google.redirect');
+Route::get('/auth/callback', [SupabaseAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
+
 // Public API Docs (Perfect!)
 Route::view('/docs', 'docs');
 
