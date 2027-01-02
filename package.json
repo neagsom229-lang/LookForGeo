@@ -1,5 +1,8 @@
 {
   "devDependencies": {
     "supabase": "^3.3.0"
+  },
+  "dependencies": {
+    "mysql2": "^3.27.0"
   }
 }

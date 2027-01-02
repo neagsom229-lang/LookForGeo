@@ -1,14 +1,9 @@
     // ============================================================
-    //  TRACEGEO ΓÇö STORYBOARD-ACCURATE PROCESSING SEQUENCE
+    //  TRACEGEO - ANALYSIS VIEW CONTROLLER
     //
-    //  Sequence (matches PDF frames exactly):
-    //  Frame 2 ΓåÆ Flat dark map zooms into random city
-    //  Frame 3 ΓåÆ Switches to 3D starfield globe view
-    //  Frame 4 ΓåÆ Back to flat map, zooms another city
-    //  Frame 5 ΓåÆ Globe again
-    //  Frame 6 ΓåÆ Flat map, another city
-    //  ...alternates until analysis done...
-    //  Final   ΓåÆ Cinematic zoom to real target ΓåÆ white flash ΓåÆ results
+    //  Shows real backend-driven progress (stage/progress from API),
+    //  then reveals the actual validated result on the map.
+    //  No fabricated scanning locations or fake investigation activity.
     // ============================================================
 
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -418,14 +413,14 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
 
     function showError(message, failedAnalysisId) {
         if (DOM.pcError) {
-            DOM.pcError.textContent = `ΓÜá∩╕Å ${message}`;
+            DOM.pcError.textContent = message;
             DOM.pcError.style.display = 'block';
         }
         if (DOM.statusDot) {
             DOM.statusDot.style.background = 'var(--danger)';
             DOM.statusDot.style.boxShadow = '0 0 20px var(--danger)';
         }
-        showToast('Γ¥î ' + message);
+        showToast(message, 'error');
 
         if (failedAnalysisId) {
             // Keep the card visible so the Retry action is reachable.
@@ -497,7 +492,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             startAnalysis(parseInt(id, 10), sessionStorage.getItem('uploadedImage') || uploadedImageURL);
         } catch (err) {
             if (DOM.pcError) {
-                DOM.pcError.textContent = `ΓÜá∩╕Å ${err.message || 'Retry failed'}`;
+                DOM.pcError.textContent = err.message || 'Retry failed';
                 DOM.pcError.style.display = 'block';
             }
             if (DOM.pcRetry) {
@@ -527,7 +522,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 DOM.progressCard.appendChild(el);
             }
         }
-        el.textContent = '≡ƒÆí ' + hint;
+        el.textContent = hint;
         el.style.display = 'block';
         if (toast !== false) showToast(hint);
     }
@@ -595,7 +590,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             const safeZoom = Math.min(Math.max(zoom || 2, 1), 18);
 
             if (!earthMapInstance) {
-                console.warn('ΓÜá∩╕Å earthMapInstance not initialized');
+                console.warn('earthMapInstance not initialized');
                 resolve();
                 return;
             }
@@ -921,14 +916,25 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     let lastResultName = '';
 
     function startResultGlobe(lat, lng, name) {
-        if (!DOM.resultGlobeCanvas) return;
+        if (!DOM.resultGlobeCanvas) return false;
         targetName = name || 'Target Location';
         lastResultLat = lat;
         lastResultLng = lng;
         lastResultName = targetName;
 
-        if (!resultEarthScene) {
-            resultEarthScene = buildEarthScene(DOM.resultGlobeCanvas);
+        try {
+            if (!resultEarthScene) {
+                resultEarthScene = buildEarthScene(DOM.resultGlobeCanvas);
+            }
+        } catch (e) {
+            console.warn('3D globe unavailable, falling back to map view.', e);
+            resultEarthScene = null;
+            stopResultGlobeAnim();
+            if (DOM.resultGlobeCanvas) DOM.resultGlobeCanvas.classList.remove('active');
+            const resultMapDiv = document.getElementById('resultMap');
+            if (resultMapDiv) resultMapDiv.style.display = 'block';
+            showToast('3D globe is unavailable on this device. Showing map view.');
+            return false;
         }
 
         resultEarthScene.focusOn(lat, lng);
@@ -1008,7 +1014,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 lastLabelX = x; lastLabelY = y;
             }
             if (label.style.display !== 'block') label.style.display = 'block';
-            const nextText = '?? ' + targetName;
+            const nextText = targetName;
             if (label.textContent !== nextText) label.textContent = nextText;
         }
 
@@ -1034,12 +1040,14 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         const label = document.getElementById('resultGlobeLabel');
         if (label) label.style.display = 'none';
     }
-    // ========== SWITCH BETWEEN FLAT MAP Γåö GLOBE (pre-results exploration) ==========
+    // ========== PROCESSING VIEW (honest, no fabricated locations) ==========
     function showGlobeMode(statusText) {
         DOM.mapEarthContainer.classList.add('hidden');
         DOM.starfieldCanvas.classList.add('visible');
         DOM.globeModeBadge.classList.add('visible');
-        if (DOM.mapStatusText) DOM.mapStatusText.textContent = statusText || '≡ƒîÉ 3D Globe scan active...';
+        if (DOM.mapStatusText && typeof statusText === 'string' && statusText.trim()) {
+            DOM.mapStatusText.textContent = statusText;
+        }
     }
 
     function showFlatMapMode() {
@@ -1048,51 +1056,9 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         DOM.mapEarthContainer.classList.remove('hidden');
     }
 
-    // ========== EXPLORATION SEQUENCE ==========
-    async function runExplorationSequence(waypoints) {
-        while (!analysisComplete) {
-            randomWaypoints = shuffleArray(waypoints).slice(0, 6);
-            totalWaypoints = randomWaypoints.length;
-
-            for (let i = 0; i < totalWaypoints; i++) {
-                if (analysisComplete) return;
-                const wp = randomWaypoints[i];
-                explorationIndex = i;
-
-                if (i % 2 === 1) {
-                    showGlobeMode(`≡ƒîÉ Scanning ${wp.name}...`);
-                    setGlobeMarker(wp.lat, wp.lng, false);
-                    if (DOM.pcScanning) DOM.pcScanning.textContent = `// SCANNING ${wp.name.toUpperCase()}`;
-                    await sleep(3200);
-                    if (analysisComplete) break;
-                    showFlatMapMode();
-                    await sleep(400);
-                    continue;
-                }
-
-                showFlatMapMode();
-                if (DOM.mapStatusText) {
-                    DOM.mapStatusText.textContent = `≡ƒîì Probing ${wp.name}...`;
-                }
-                if (DOM.pcScanning) DOM.pcScanning.textContent = `// PROBING ${wp.name.toUpperCase()}`;
-
-                await flyEarthTo(wp.lat, wp.lng, 4, 1400);
-                if (analysisComplete) break;
-
-                addProbeMarker(wp.lat, wp.lng, false);
-                await sleep(600);
-                if (analysisComplete) break;
-
-                await flyEarthTo(wp.lat, wp.lng, 10, 1500);
-                if (analysisComplete) break;
-                await sleep(900);
-                if (analysisComplete) break;
-
-                await flyEarthTo(wp.lat, wp.lng, 3.5, 1200);
-                if (analysisComplete) break;
-                await sleep(500);
-            }
-        }
+    // Kept as a no-op for safety; random waypoint scanning is intentionally removed.
+    async function runExplorationSequence() {
+        return;
     }
 
     // ========== CINEMATIC TARGET REVEAL ==========
@@ -1118,27 +1084,27 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             });
         }
 
-        if (DOM.mapStatusText) DOM.mapStatusText.textContent = `≡ƒÄ» Target acquired ΓÇö ${name}...`;
-        if (DOM.pcScanning) DOM.pcScanning.textContent = `// PINPOINTING ${name.toUpperCase()}`;
+        if (DOM.mapStatusText) DOM.mapStatusText.textContent = `Analysis complete. Showing result: ${name}`;
+        if (DOM.pcScanning) DOM.pcScanning.textContent = '';
 
-        await flyEarthTo(latNum, lngNum, 2.5, 1400);
-        await sleep(500);
+        await flyEarthTo(latNum, lngNum, 2.5, 900);
+        await sleep(250);
 
         addProbeMarker(latNum, lngNum, true);
 
-        await flyEarthTo(latNum, lngNum, 6, 1600);
-        await sleep(500);
+        await flyEarthTo(latNum, lngNum, 6, 1000);
+        await sleep(250);
 
-        await flyEarthTo(latNum, lngNum, 11, 1500);
-        await sleep(500);
+        await flyEarthTo(latNum, lngNum, 11, 1000);
+        await sleep(250);
 
-        await flyEarthTo(latNum, lngNum, 15.5, 1700);
-        await sleep(900);
+        await flyEarthTo(latNum, lngNum, 15.5, 1200);
+        await sleep(500);
 
         if (DOM.mapStatusText) {
             const span = document.createElement('span');
             span.className = 'target-found';
-            span.textContent = 'Location candidate: ' + name;
+            span.textContent = 'Result: ' + name;
             DOM.mapStatusText.appendChild(span);
         }
     }
@@ -1147,25 +1113,28 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     function renderSub(progress) {
         if (!DOM.pcSub) return;
         const elapsed = startTime ? (Date.now() - startTime) / 1000 : 0;
-        DOM.pcSub.textContent =
-            `Elapsed ${elapsed.toFixed(1)}s ┬╖ Progress ${Math.min(progress || 0, 100)}% ┬╖ Engine TraceGeo AI`;
+        DOM.pcSub.textContent = `Elapsed ${elapsed.toFixed(1)}s · Progress ${Math.min(Math.max(Number(progress) || 0, 0), 100)}%`;
     }
 
     function updateProgressCard(stage, progress, label) {
         const labels = {
-            0: 'Reading uploaded imageΓÇª',
-            1: 'Extracting visual featuresΓÇª',
-            2: 'Running visual analysisΓÇª',
-            3: 'Running Bayesian evidence fusionΓÇª',
-            4: 'Pinpointing locationΓÇª',
+            0: 'Uploaded',
+            1: 'Reading uploaded image',
+            2: 'Running visual analysis',
+            3: 'Running confidence checks',
+            4: 'Locating result',
         };
-        const p = Math.min(progress || 0, 100);
-        if (DOM.pcHeadline) DOM.pcHeadline.textContent = label || labels[stage] || 'AnalyzingΓÇª';
+        const p = Math.min(Math.max(Number(progress) || 0, 0), 100);
+        const safeLabel = (typeof label === 'string' && label.trim()) ? label.trim() : (labels[stage] || 'Processing');
+        if (DOM.pcHeadline) DOM.pcHeadline.textContent = safeLabel;
         if (DOM.pcFill) DOM.pcFill.style.width = p + '%';
-        if (p > lastProgress) {
+        // Only advance monotonic progress UI.
+        const displayProgress = Math.max(p, lastProgress || 0);
+        if (displayProgress > lastProgress) {
             lastProgressTime = Date.now();
         }
-        lastProgress = p;
+        lastProgress = displayProgress;
+        if (DOM.pcFill) DOM.pcFill.style.width = displayProgress + '%';
         renderSub(lastProgress);
         if (!updateProgressCard._steps) updateProgressCard._steps = Array.from(document.querySelectorAll('.pc-steps .pcs'));
         for (let i = 0; i < updateProgressCard._steps.length; i++) {
@@ -1203,7 +1172,6 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
 
     function clearSession() {
         sessionStorage.removeItem('analysisId');
-        sessionStorage.removeItem('analysisResult');
         clearTimers();
         currentAnalysisId = null;
         pollAttempts = 0;
@@ -1219,6 +1187,10 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
     function canApplyWatchResponse(requestedId, requestedSessionId) {
         if (_wl) return _wl.canApplyPollResponse(watchState, currentAnalysisId, requestedId, watchSessionId, requestedSessionId);
         return watchState === 'WATCHING' && !!currentAnalysisId && !!requestedId && currentAnalysisId === requestedId && !!watchSessionId && watchSessionId === requestedSessionId;
+    }
+    function canApplyRevealResponse(requestedSessionId) {
+        if (_wl && typeof _wl.canApplyReveal === 'function') return _wl.canApplyReveal(watchState, watchSessionId, requestedSessionId);
+        return watchState === 'COMPLETED' && !!watchSessionId && !!requestedSessionId && watchSessionId === requestedSessionId;
     }
 
     function pollStatus() {
@@ -1250,7 +1222,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             })
             .then(data => {
                 if (!canApplyWatchResponse(requestedId, requestedSessionId)) return;
-                PERF.polls++; dbg('??', data);
+                PERF.polls++; dbg('poll', data);
                 consecutiveErrors = 0;
 
                 if (data.image_url) {
@@ -1264,6 +1236,11 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                 const stage = data.stage || 0;
 
                 updateProgressCard(stage, progress, data.stage_label);
+                if (DOM.pcScanning) DOM.pcScanning.textContent = '';
+                if (DOM.mapStatusText && data.status !== 'completed' && data.status !== 'failed') {
+                    const stageText = String(data.stage_label || 'Processing image').trim();
+                    DOM.mapStatusText.textContent = stageText;
+                }
 
                 // Transient AI failures keep status 'processing' with this exact
                 // label and a frozen progress bar while the server retries on
@@ -1297,9 +1274,14 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                     return;
                 }
 
-                if (progress > 8 && !isExploring && !analysisComplete) {
+                // Do not fabricate scanning locations. The progress card and
+                // status line reflect the real backend stage/progress only.
+                if (!isExploring && !analysisComplete) {
                     isExploring = true;
-                    runExplorationSequence(GLOBAL_WAYPOINTS);
+                    if (DOM.mapStatusText) {
+                        const stageText = String(data.stage_label || 'Processing image').trim();
+                        DOM.mapStatusText.textContent = stageText;
+                    }
                 }
 
                 if (data.status === 'completed') {
@@ -1315,6 +1297,11 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                         clearSession();
                         analysisComplete = true;
                         watchState = 'COMPLETED';
+                        if (DOM.navStatus) DOM.navStatus.textContent = 'Analysis complete';
+                        if (DOM.statusDot) {
+                            DOM.statusDot.style.background = 'var(--success)';
+                            DOM.statusDot.style.boxShadow = '0 0 20px var(--success)';
+                        }
 
                         // Never invent a location. null coordinates mean the
                         // place was identified but cannot be pinned.
@@ -1329,29 +1316,39 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                             tName,
                             canReveal
                         });
-                        dbg('?? Full result:', result);
+                        dbg('Result:', result);
 
-                        // No fallback flight: with missing coordinates we keep
-                        // the current view and show the honest status message.
+                        if (DOM.mapStatusText) {
+                            DOM.mapStatusText.textContent = canReveal
+                                ? 'Analysis complete. Preparing result view...'
+                                : 'Analysis complete. Coordinates unavailable for map pin.';
+                        }
+
+                        // Show the real result after a short transition.
+                        const revealDelayMs = prefersReducedMotion ? 0 : 800;
                         const t1 = setTimeout(async () => {
-                            if (analysisComplete !== true) return;
+                            if (!canApplyRevealResponse(requestedSessionId)) return;
                             stopStarfield();
                             if (canReveal) {
                                 await revealTarget(tLat, tLng, tName);
-                            } else if (DOM.mapStatusText) {
-                                DOM.mapStatusText.textContent = 'Location could not be pinned - coordinates missing';
+                            } else {
+                                showFlatMapMode();
+                                if (DOM.mapStatusText) {
+                                    DOM.mapStatusText.textContent = 'Location could not be pinned - coordinates missing';
+                                }
                             }
-                            DOM.whiteFlash.classList.remove('run');
-                            void DOM.whiteFlash.offsetWidth;
-                            DOM.whiteFlash.classList.add('run');
-                            // revealResults defers its heavy tail (Leaflet
-                            // init, image decode, controls) to rAF chunks.
+                            if (!canApplyRevealResponse(requestedSessionId)) return;
+                            if (!prefersReducedMotion && DOM.whiteFlash) {
+                                DOM.whiteFlash.classList.remove('run');
+                                void DOM.whiteFlash.offsetWidth;
+                                DOM.whiteFlash.classList.add('run');
+                            }
                             const t2 = setTimeout(() => {
-                                if (analysisComplete !== true) return;
-                                revealResults(result);
-                            }, 700);
+                                if (!canApplyRevealResponse(requestedSessionId)) return;
+                                revealResults(result, requestedSessionId);
+                            }, prefersReducedMotion ? 0 : 350);
                             completionTimers.push(t2);
-                        }, 3000);
+                        }, revealDelayMs);
                         completionTimers.push(t1);
                     } else {
                         showError('Analysis completed but no results found');
@@ -1378,7 +1375,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                     const secs = waited % 60;
                     const elapsed = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
                     showQueueHint(`${AI_WAIT_CALM_HINT} (waiting ${elapsed}, checking automatically)`, false);
-                    if (DOM.navStatus) DOM.navStatus.textContent = `Auto-checking… waiting ${elapsed}`;
+                    if (DOM.navStatus) DOM.navStatus.textContent = `Auto-checking... waiting ${elapsed}`;
                 } else {
                     hideQueueHint();
                 }
@@ -1438,7 +1435,9 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         });
     }
 
-    function revealResults(data) {
+    function revealResults(data, requestedSessionId) {
+        if (requestedSessionId !== undefined && !canApplyRevealResponse(requestedSessionId)) return;
+        if (requestedSessionId === undefined && watchState !== 'COMPLETED') return;
         PERF.reveals++;
         perfMark('reveal:start');
         if (DOM.progressCard) DOM.progressCard.style.display = 'none';
@@ -1656,7 +1655,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         if (DOM.photoFrame) {
             const imgUrl = data.image_url || data.result?.image_url || data.result_image_url || uploadedImageURL ||
                 sessionStorage.getItem('uploadedImage');
-            dbg('?? Full imgUrl:', imgUrl);
+            dbg('Full imgUrl:', imgUrl);
 
             // Split the heavy tail across animation frames instead of doing
             // Leaflet map init + image decode + control binding in one
@@ -1665,14 +1664,19 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             // next. Runtime timing is UNVERIFIED in a browser (node --check
             // only), but the work is no longer one uninterrupted block.
             scheduleRevealFrame(() => {
+                if (requestedSessionId !== undefined ? !canApplyRevealResponse(requestedSessionId) : watchState !== 'COMPLETED') return;
                 renderResultMap(data, lat, lng, hasCoords, imgUrl);
                 scheduleRevealFrame(() => {
+                    if (requestedSessionId !== undefined ? !canApplyRevealResponse(requestedSessionId) : watchState !== 'COMPLETED') return;
                     renderResultMedia(data, imgUrl, lat, lng, hasCoords);
                     renderReasoning();
                 });
             });
         } else {
-            scheduleRevealFrame(renderReasoning);
+            scheduleRevealFrame(() => {
+                if (requestedSessionId !== undefined ? !canApplyRevealResponse(requestedSessionId) : watchState !== 'COMPLETED') return;
+                renderReasoning();
+            });
         }
 
         function renderResultMap(data, lat, lng, hasCoords, imgUrl) {
@@ -1699,6 +1703,11 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             } else {
                 resultMapInstance.setView([lat, lng], 13);
             }
+
+            // Clear previous result markers/circles but keep base tiles.
+            resultMapInstance.eachLayer(l => {
+                if (!(l instanceof L.TileLayer)) resultMapInstance.removeLayer(l);
+            });
 
             const markerRoot = document.createElement('div');
             markerRoot.className = 'avatar-marker marker-drop';
@@ -1819,7 +1828,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         set('copyCoordsBtn', () => {
             if (!hasCoords) return;
             navigator.clipboard?.writeText(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
-            showToast('≡ƒôï Coordinates copied!');
+            showToast('Coordinates copied.');
         });
 
         const roadsBtn = document.getElementById('roadsToggle');
@@ -1888,7 +1897,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             if (roadsBtn) roadsBtn.classList.remove('active');
             if (terrainBtn) terrainBtn.classList.add('active');
 
-            showToast('≡ƒù║∩╕Å Zoomed to precise location!');
+            showToast('Zoomed to the result location.');
         };
 
         // ===== STRICT MODE SWITCHING =====
@@ -1900,13 +1909,19 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             if (resultMapDiv) resultMapDiv.style.display = 'none';
             if (DOM.resultGlobeCanvas) DOM.resultGlobeCanvas.classList.add('active');
 
-            startResultGlobe(lat, lng, data.landmark_name || data.city || 'Target');
+            const ok = startResultGlobe(lat, lng, data.landmark_name || data.city || 'Target');
+            if (ok === false) {
+                if (resultMapDiv) resultMapDiv.style.display = 'block';
+                if (DOM.resultGlobeCanvas) DOM.resultGlobeCanvas.classList.remove('active');
+                if (globeBtn) globeBtn.classList.remove('active');
+                if (roadsBtn) roadsBtn.classList.add('active');
+                return;
+            }
 
             globeBtn.classList.add('active');
             streetBtn.classList.remove('active');
             roadsBtn.classList.remove('active');
             terrainBtn.classList.remove('active');
-            showToast('≡ƒîÉ Real 3D Globe Mode Active');
         };
 
         const switchToStreetView = () => {
@@ -1924,7 +1939,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             globeBtn.classList.remove('active');
             roadsBtn.classList.remove('active');
             terrainBtn.classList.remove('active');
-            showToast('≡ƒô╕ Real-Time Street View Active');
+            showToast('Street View opened.');
         };
 
         // Choose default view based on screen size
@@ -1969,7 +1984,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         set('saveReportBtn', () => exportReport(data, lat, lng));
         set('shareBtn', async () => {
             const summary =
-                `${data.landmark_name || data.city || 'Location'}${hasCoords ? ` ΓÇö ${lat.toFixed(4)}, ${lng.toFixed(4)}` : ''}`;
+                `${data.landmark_name || data.city || 'Location'}${hasCoords ? ` - ${lat.toFixed(4)}, ${lng.toFixed(4)}` : ''}`;
             if (navigator.share) {
                 try {
                     await navigator.share({
@@ -1982,7 +1997,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
                     /* user cancelled */ }
             }
             navigator.clipboard?.writeText(summary);
-            showToast('≡ƒôï Summary copied to clipboard!');
+            showToast('Summary copied to clipboard.');
         });
 
         // ===== PHOTO ACTIONS =====
@@ -1996,7 +2011,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         });
         set('reverseSearchBtn', () => {
             if (!uploadedImageURL) {
-                showToast('Γ¥î No image to search.');
+                showToast('No image available for reverse search.', 'error');
                 return;
             }
             window.open(`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(uploadedImageURL)}`,
@@ -2348,6 +2363,7 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         watchSessionId += 1;
         watchState = 'WATCHING';
         uploadedImageURL = imageUrl;
+        sessionStorage.removeItem('analysisResult');
         if (imageUrl) sessionStorage.setItem('uploadedImage', imageUrl);
         pollAttempts = 0;
         startTime = Date.now();
@@ -2366,8 +2382,8 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             DOM.statusDot.style.boxShadow = '0 0 20px var(--warning)';
         }
 
-        showToast('≡ƒöì Analysis in progressΓÇª');
-        updateProgressCard(0, 5, 'Starting analysisΓÇª');
+        showToast('Analysis started. Tracking real backend progress.');
+        updateProgressCard(0, 5, 'Uploaded');
 
         if (elapsedInterval) clearInterval(elapsedInterval);
         elapsedInterval = setInterval(() => {
@@ -2375,12 +2391,10 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             renderSub(lastProgress);
         }, 200);
 
-        initStarfield();
-
-        const startPt = GLOBAL_WAYPOINTS[Math.floor(Math.random() * GLOBAL_WAYPOINTS.length)];
-        initEarthMap([startPt.lat, startPt.lng], 3);
-
-        if (DOM.mapStatusText) DOM.mapStatusText.textContent = '≡ƒîì Initializing OSINT Engine...';
+        initEarthMap([20, 0], 2);
+        showFlatMapMode();
+        if (DOM.mapStatusText) DOM.mapStatusText.textContent = 'Uploaded. Waiting for analysis to begin...';
+        if (DOM.navStatus) DOM.navStatus.textContent = 'Analysis in progress';
 
         pollStatus();
     }
@@ -2396,10 +2410,10 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
             startAnalysis(analysisId, uploadedImage);
         } else {
             const initIdle = () => {
-                initStarfield();
-                showGlobeMode('?? Ready for analysis');
+                initEarthMap([20, 0], 2);
+                showFlatMapMode();
+                if (DOM.mapStatusText) DOM.mapStatusText.textContent = 'Ready for image analysis';
                 if (DOM.statusDot) DOM.statusDot.style.background = 'var(--success)';
-                showToast('? OSINT Engine ready');
             };
             if ('requestIdleCallback' in window) requestIdleCallback(initIdle, { timeout: 500 });
             else setTimeout(initIdle, 60);
@@ -2466,6 +2480,4 @@ const ROADS_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Ope
         showToast('Stopped watching this analysis. Any server-side processing may continue.', 'info');
     });
 
-    dbg('TraceGeo loaded: storyboard-accurate sequence active');
-    dbg('Flat map / 3D globe alternation enabled');
-    dbg('Press ESC to stop watching the current analysis.');
+    dbg('TraceGeo analysis page initialized.');
