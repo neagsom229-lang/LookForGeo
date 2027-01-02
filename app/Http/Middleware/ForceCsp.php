@@ -12,8 +12,8 @@ class ForceCsp
 
         $appOrigin = $this->appOrigin();
 
-        $connectSrc = "'self'".($appOrigin ? ' '.$appOrigin : '').' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org';
-        $imgSrc = "'self' data: blob: https://res.cloudinary.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://maps.gstatic.com https://*.ggpht.com";
+        $connectSrc = "'self'".($appOrigin ? ' '.$appOrigin : '').' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com';
+        $imgSrc = "'self' data: blob: https://res.cloudinary.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://cdn.jsdelivr.net https://unpkg.com https://*.googleapis.com https://*.gstatic.com https://maps.gstatic.com https://*.ggpht.com";
 
         $response->headers->set(
             'Content-Security-Policy',

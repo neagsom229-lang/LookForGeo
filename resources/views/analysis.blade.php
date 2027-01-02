@@ -30,7 +30,7 @@
         <div class="nav-actions">
             <div class="nav-status">
                 <span class="pulse-dot" id="statusDot"></span>
-                <span class="status-text" id="navStatus">🌍 OSINT Engine</span>
+                <span class="status-text" id="navStatus">Ready</span>
             </div>
             <a href="/" class="btn btn-ghost"><i class="fas fa-home"></i></a>
             <a href="/history" class="btn btn-ghost"><i class="fas fa-history"></i></a>
@@ -56,31 +56,31 @@
             <!-- Shared status bar (sits above both layers) -->
             <div class="map-status" id="mapStatus">
                 <span class="highlight">●</span>
-                <span id="mapStatusText">🌍 Initializing OSINT Engine...</span>
+                <span id="mapStatusText">Preparing analysis view...</span>
             </div>
 
             <!-- White flash on reveal -->
             <div class="white-flash" id="whiteFlash"></div>
 
             <!-- Progress Card -->
-            <div class="progress-card" id="progressCard">
+            <div class="progress-card" id="progressCard" aria-live="polite">
                 <div class="pc-label">
                     <span class="dot"></span>
-                    <span id="pcLabel">ANALYZING</span>
+                    <span id="pcLabel">ANALYSIS STATUS</span>
                 </div>
-                <div class="pc-headline" id="pcHeadline">Initializing analysis pipeline...</div>
-                <div class="pc-sub" id="pcSub">Elapsed 0.0s · Progress 0% · Engine TraceGeo AI</div>
+                <div class="pc-headline" id="pcHeadline">Preparing analysis...</div>
+                <div class="pc-sub" id="pcSub">Elapsed 0.0s · Progress 0%</div>
                 <div class="pc-bar">
                     <div class="fill" id="pcFill"></div>
                 </div>
-                <div class="pc-steps" id="pcSteps">
-                    <span class="pcs" data-step="0"><b>01</b>Input</span>
-                    <span class="pcs" data-step="1"><b>02</b>Features</span>
-                    <span class="pcs" data-step="2"><b>03</b>Reasoning</span>
-                    <span class="pcs" data-step="3"><b>04</b>Cross-ref</span>
-                    <span class="pcs" data-step="4"><b>05</b>Locate</span>
+                <div class="pc-steps" id="pcSteps" aria-label="Analysis stages">
+                    <span class="pcs" data-step="0"><b>01</b>Upload</span>
+                    <span class="pcs" data-step="1"><b>02</b>Read image</span>
+                    <span class="pcs" data-step="2"><b>03</b>AI analysis</span>
+                    <span class="pcs" data-step="3"><b>04</b>Validation</span>
+                    <span class="pcs" data-step="4"><b>05</b>Result</span>
                 </div>
-                <div class="pc-scanning" id="pcScanning"></div>
+                <div class="pc-scanning" id="pcScanning" aria-hidden="true"></div>
                 <div class="pc-error" id="pcError" role="alert" aria-live="assertive"></div>
                 <button type="button" class="pc-retry" id="pcRetry" style="display:none;">Retry analysis</button>
             </div>

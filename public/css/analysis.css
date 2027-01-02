@@ -1575,3 +1575,12 @@
 @media (prefers-reduced-motion: reduce){
   .pulse-dot,.pc-dot,.ring{animation:none !important}
 }
+
+/* Honest progress UI tweaks */
+.pc-scanning:empty { display: none !important; }
+.pc-headline { line-height: 1.35; }
+.map-status { max-width: min(720px, calc(100vw - 48px)); }
+@media (max-width: 768px) {
+  .progress-card { left: 16px; right: 16px; width: auto; transform: none; top: 16px; }
+  .map-status { left: 16px; right: 16px; bottom: 16px; max-width: none; }
+}

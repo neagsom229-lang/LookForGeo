@@ -34,7 +34,7 @@ class SupabaseAuthController extends Controller
             'return_to' => '/',
         ]);
 
-        $callback = url('/auth/callback');
+        $callback = rtrim($request->getSchemeAndHttpHost(), '/').'/auth/callback';
         $query = http_build_query([
             'provider' => 'google',
             'redirect_to' => $callback,
@@ -67,10 +67,30 @@ class SupabaseAuthController extends Controller
         $intent = (string) ($oauth['intent'] ?? 'login');
         $startedAt = (int) ($oauth['started_at'] ?? 0);
 
-        if ($expectedState === '' || $state === '' || ! hash_equals($expectedState, $state)) {
+        // Supabase PKCE callback returns code (and may not echo our custom state).
+        // We rely on one-time session-stored verifier + PKCE + 10-minute expiry.
+        if ($expectedState === '' || $codeVerifier === '') {
+            Log::warning('supabase_oauth_state_missing_session', [
+                'has_expected_state' => $expectedState !== '',
+                'has_verifier' => $codeVerifier !== '',
+                'host' => $request->getHost(),
+            ]);
+
             return redirect('/login')->withErrors(['email' => 'Invalid Google sign-in state. Please try again.']);
         }
-        if ($code === '' || $codeVerifier === '') {
+        if ($state !== '' && ! hash_equals($expectedState, $state)) {
+            Log::warning('supabase_oauth_state_mismatch', [
+                'has_expected_state' => true,
+                'has_query_state' => true,
+                'state_length_match' => strlen($expectedState) === strlen($state),
+                'started_at_present' => $startedAt > 0,
+                'host' => $request->getHost(),
+                'scheme' => $request->getScheme(),
+            ]);
+
+            return redirect('/login')->withErrors(['email' => 'Invalid Google sign-in state. Please try again.']);
+        }
+        if ($code === '') {
             return redirect('/login')->withErrors(['email' => 'Missing Google sign-in code. Please try again.']);
         }
         if ($startedAt > 0 && (now()->timestamp - $startedAt) > 600) {
